@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
 import { getClinicConfig, ClinicConfig } from '../config/clinicConfig'
 import { sound } from '../utils/soundEngine'
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 
 export interface PatientUser {
   name: string
@@ -251,6 +252,103 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setPatientUser(null)
   }
 
+  // Row mapping helpers for Supabase (snake_case <-> camelCase)
+  const mapRowToAppointment = (row: any): PatientAppointment => ({
+    id: row.id,
+    tokenNumber: Number(row.token_number),
+    patientName: row.patient_name,
+    phone: row.phone,
+    concernId: row.concern_id,
+    concernTitle: row.concern_title,
+    chair: row.chair,
+    date: row.date,
+    timeSlot: row.time_slot,
+    status: row.status,
+    createdAt: row.created_at,
+    estimatedWaitMinutes: Number(row.estimated_wait_minutes ?? 15),
+  })
+
+  const mapAppointmentToRow = (apt: PatientAppointment) => ({
+    id: apt.id,
+    clinic_id: 'apex-dental',
+    token_number: apt.tokenNumber,
+    patient_name: apt.patientName,
+    phone: apt.phone,
+    concern_id: apt.concernId,
+    concern_title: apt.concernTitle,
+    chair: apt.chair,
+    date: apt.date,
+    time_slot: apt.timeSlot,
+    status: apt.status,
+    created_at: apt.createdAt,
+    estimated_wait_minutes: apt.estimatedWaitMinutes,
+  })
+
+  // Supabase Real-time Sync & Initial Fetch
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return
+
+    // 1. Initial Load from Supabase
+    const loadFromSupabase = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('appointments')
+          .select('*')
+          .order('token_number', { ascending: true })
+
+        if (error) {
+          console.warn('[Supabase] Fetch error:', error.message)
+          return
+        }
+
+        if (data && data.length > 0) {
+          const mapped = data.map(mapRowToAppointment)
+          setAppointments(mapped)
+          const activeChairApt = mapped.find(a => a.status === 'in_chair' && a.date === TODAY)
+          if (activeChairApt) {
+            setCurrentToken(activeChairApt.tokenNumber)
+          }
+        } else {
+          // Seed Supabase with initial appointments so clinic has instant demo records
+          const rows = initialAppointments.map(mapAppointmentToRow)
+          await supabase.from('appointments').upsert(rows)
+        }
+      } catch (err) {
+        console.warn('[Supabase] Connection error:', err)
+      }
+    }
+
+    loadFromSupabase()
+
+    // 2. Realtime WebSocket Channel
+    const channel = supabase
+      .channel('public:appointments')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'appointments' },
+        (payload: any) => {
+          if (payload.eventType === 'INSERT') {
+            const apt = mapRowToAppointment(payload.new)
+            setAppointments(prev => (prev.some(a => a.id === apt.id) ? prev : [...prev, apt]))
+          } else if (payload.eventType === 'UPDATE') {
+            const apt = mapRowToAppointment(payload.new)
+            setAppointments(prev => prev.map(a => (a.id === apt.id ? apt : a)))
+            if (apt.status === 'in_chair') {
+              setCurrentToken(apt.tokenNumber)
+              sound.playCalledInChair()
+            }
+          } else if (payload.eventType === 'DELETE') {
+            setAppointments(prev => prev.filter(a => a.id !== payload.old.id))
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [isSupabaseConfigured])
+
   // Active metrics calculated for currently selected date
   const selectedDateAppointments = appointments.filter(a => a.date === selectedDate)
   const activeAppointment = selectedDateAppointments.find(a => a.status === 'in_chair') || null
@@ -293,6 +391,16 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     setAppointments(prev => [...prev, newApt])
     sound.playBookingSuccess()
+
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .from('appointments')
+        .insert([mapAppointmentToRow(newApt)])
+        .then(({ error }) => {
+          if (error) console.error('[Supabase] Insert error:', error.message)
+        })
+    }
+
     return newApt
   }
 
@@ -310,6 +418,24 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       return a
     }))
+
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .from('appointments')
+        .update({ status: newStatus })
+        .eq('id', id)
+        .then(({ error }) => {
+          if (error) console.error('[Supabase] Update status error:', error.message)
+        })
+
+      if (newStatus === 'in_chair') {
+        supabase
+          .from('appointments')
+          .update({ status: 'completed' })
+          .eq('status', 'in_chair')
+          .neq('id', id)
+      }
+    }
   }
 
   const advanceQueueWithConfirmation = () => {
@@ -347,6 +473,15 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
 
     setAppointments(prev => [...prev, newWalkIn])
+
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .from('appointments')
+        .insert([mapAppointmentToRow(newWalkIn)])
+        .then(({ error }) => {
+          if (error) console.error('[Supabase] Walk-in insert error:', error.message)
+        })
+    }
   }
 
   return (
