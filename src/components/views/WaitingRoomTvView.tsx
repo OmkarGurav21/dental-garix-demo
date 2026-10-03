@@ -5,7 +5,7 @@ import { useQueue } from '../../context/QueueContext'
 import { sound } from '../../utils/soundEngine'
 
 export const WaitingRoomTvView: React.FC = () => {
-  const { clinic, isDark, appointments, currentToken, activeAppointment } = useQueue()
+  const { clinic, isDark, appointments, currentToken, activeAppointment, chairs } = useQueue()
   const [time, setTime] = useState<string>('')
 
   useEffect(() => {
@@ -97,17 +97,38 @@ export const WaitingRoomTvView: React.FC = () => {
               #{currentToken}
             </motion.div>
 
-            {/* In-Chair Patient & Operatory Info */}
-            <div className={`max-w-md mx-auto p-4 rounded-3xl ${isDark ? 'bg-black/40' : 'bg-white/80 shadow-sm'} border border-white/5`}>
-              <div className="text-base font-bold">
-                {activeAppointment ? activeAppointment.patientName : 'Patient In Chair'}
-              </div>
-              <div className="text-xs text-cyan-400 font-semibold mt-0.5">
-                {activeAppointment ? activeAppointment.concernTitle : 'Consultation'}
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1">
-                {activeAppointment ? activeAppointment.chair : 'Operatory 3 (Surgical)'} • Dr. Sanjay Mankar
-              </div>
+            {/* 3 Operatory Live Concurrent Display */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
+              {chairs.map(ch => {
+                const chairInChair = appointments.find(a => a.chair === ch && a.status === 'in_chair')
+                return (
+                  <div 
+                    key={ch}
+                    className={`p-3.5 rounded-2xl border transition-all text-left ${
+                      chairInChair 
+                        ? isDark
+                          ? 'bg-cyan-500/15 border-cyan-400/40 shadow-xs' 
+                          : 'bg-cyan-50 border-cyan-300 shadow-xs'
+                        : isDark ? 'bg-white/[0.02] border-white/5 opacity-70' : 'bg-slate-50 border-slate-200 opacity-70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
+                        {ch.split(' ')[0]} {ch.includes('2') ? '(Aesthetic)' : ch.includes('3') ? '(Surgical)' : '(General)'}
+                      </span>
+                      <span className={`w-2 h-2 rounded-full ${chairInChair ? 'bg-cyan-400 animate-pulse' : 'bg-slate-500'}`} />
+                    </div>
+                    <div className="mt-2 flex items-baseline justify-between">
+                      <span className={`font-mono-num text-lg font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        {chairInChair ? `#${chairInChair.tokenNumber}` : 'Ready'}
+                      </span>
+                      <span className="text-[11px] font-semibold text-cyan-400 truncate max-w-[100px]">
+                        {chairInChair ? chairInChair.patientName.split(' ')[0] : 'Open'}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
 
           </div>

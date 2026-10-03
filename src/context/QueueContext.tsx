@@ -51,6 +51,15 @@ interface QueueContextType {
   waitingCount: number
   completedCount: number
   myCurrentAppointment: PatientAppointment | null
+  chairs: string[]
+  getActiveAppointmentForChair: (chair: string, date?: string) => PatientAppointment | null
+  getQueueAheadForAppointment: (apt: PatientAppointment) => {
+    patientsAhead: number
+    inChairPatient: PatientAppointment | null
+    isNextUp: boolean
+    isCurrentTurn: boolean
+    isChairReady: boolean
+  }
 }
 
 const QueueContext = createContext<QueueContextType | undefined>(undefined)
@@ -355,9 +364,65 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const waitingCount = selectedDateAppointments.filter(a => a.status === 'waiting').length
   const completedCount = selectedDateAppointments.filter(a => a.status === 'completed').length
 
-  // Find if logged-in user has an active/pending appointment
+  const chairs = ['Operatory 1', 'Operatory 2 (Aesthetic)', 'Operatory 3 (Surgical)']
+
+  const getActiveAppointmentForChair = (chair: string, date: string = selectedDate) => {
+    return appointments.find(a => a.date === date && a.chair === chair && a.status === 'in_chair') || null
+  }
+
+  const getQueueAheadForAppointment = (apt: PatientAppointment) => {
+    if (apt.status === 'completed' || apt.status === 'cancelled') {
+      return {
+        patientsAhead: 0,
+        inChairPatient: null,
+        isNextUp: false,
+        isCurrentTurn: false,
+        isChairReady: false,
+      }
+    }
+
+    if (apt.status === 'in_chair') {
+      return {
+        patientsAhead: 0,
+        inChairPatient: apt,
+        isNextUp: false,
+        isCurrentTurn: true,
+        isChairReady: false,
+      }
+    }
+
+    // Look at appointments for the same date and same chair
+    const chairApts = appointments.filter(a => a.date === apt.date && a.chair === apt.chair)
+    const inChair = chairApts.find(a => a.status === 'in_chair') || null
+    
+    // Other patients waiting or confirmed ahead of this patient in this chair
+    const ahead = chairApts.filter(a => 
+      (a.status === 'waiting' || a.status === 'confirmed') && 
+      a.id !== apt.id && 
+      a.tokenNumber < apt.tokenNumber
+    )
+
+    const totalAhead = (inChair ? 1 : 0) + ahead.length
+
+    return {
+      patientsAhead: totalAhead,
+      inChairPatient: inChair,
+      isNextUp: totalAhead === 1,
+      isCurrentTurn: false,
+      isChairReady: totalAhead === 0 && !inChair,
+    }
+  }
+
+  // Find if logged-in user has an appointment (clean phone match or name match)
   const myCurrentAppointment = patientUser 
-    ? appointments.slice().reverse().find(a => a.phone === patientUser.phone && a.status !== 'completed' && a.status !== 'cancelled') || null
+    ? appointments.slice().reverse().find(a => {
+        const cleanUserPhone = patientUser.phone.replace(/\D/g, '')
+        const cleanAptPhone = a.phone.replace(/\D/g, '')
+        const phoneMatch = cleanUserPhone.length >= 7 && cleanAptPhone.length >= 7 &&
+          (cleanUserPhone.endsWith(cleanAptPhone.slice(-10)) || cleanAptPhone.endsWith(cleanUserPhone.slice(-10)))
+        const nameMatch = a.patientName.trim().toLowerCase() === patientUser.name.trim().toLowerCase()
+        return (phoneMatch || nameMatch) && a.status !== 'cancelled'
+      }) || null
     : null
 
   const bookAppointment = (data: {
@@ -405,6 +470,8 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }
 
   const updateStatus = (id: string, newStatus: PatientAppointment['status']) => {
+    const target = appointments.find(a => a.id === id)
+
     setAppointments(prev => prev.map(a => {
       if (a.id === id) {
         if (newStatus === 'in_chair') {
@@ -413,7 +480,15 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         return { ...a, status: newStatus }
       }
-      if (newStatus === 'in_chair' && a.status === 'in_chair' && a.id !== id) {
+      // ONLY complete other appointments in the EXACT SAME CHAIR and DATE
+      if (
+        newStatus === 'in_chair' && 
+        a.status === 'in_chair' && 
+        a.id !== id && 
+        target && 
+        a.chair === target.chair && 
+        a.date === target.date
+      ) {
         return { ...a, status: 'completed' }
       }
       return a
@@ -428,11 +503,13 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           if (error) console.error('[Supabase] Update status error:', error.message)
         })
 
-      if (newStatus === 'in_chair') {
+      if (newStatus === 'in_chair' && target) {
         supabase
           .from('appointments')
           .update({ status: 'completed' })
           .eq('status', 'in_chair')
+          .eq('chair', target.chair)
+          .eq('date', target.date)
           .neq('id', id)
       }
     }
@@ -507,6 +584,9 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         waitingCount,
         completedCount,
         myCurrentAppointment,
+        chairs,
+        getActiveAppointmentForChair,
+        getQueueAheadForAppointment,
       }}
     >
       {children}

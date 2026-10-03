@@ -9,11 +9,18 @@ import {
 import { useQueue, PatientAppointment, getFormattedDate } from '../../context/QueueContext'
 import { sound } from '../../utils/soundEngine'
 import { ThemedDatePicker } from '../common/ThemedDatePicker'
+import { 
+  getPatientSelfBookingWhatsAppLink, 
+  getShareTokenWhatsAppLink, 
+  WhatsAppIcon,
+  CLINIC_WHATSAPP_NUMBER 
+} from '../../utils/whatsapp'
 
 export const PatientMobileView: React.FC = () => {
   const { 
     clinic, isDark, patientUser, loginPatient, logoutPatient,
-    bookAppointment, currentToken, myCurrentAppointment, setActiveView 
+    bookAppointment, appointments, currentToken, myCurrentAppointment, 
+    setActiveView, getQueueAheadForAppointment 
   } = useQueue()
 
   const TODAY = getFormattedDate(0)
@@ -30,7 +37,7 @@ export const PatientMobileView: React.FC = () => {
   const [bookingDate, setBookingDate] = useState<string>(TODAY)
   const [showDatePicker, setShowDatePicker] = useState<boolean>(false)
   const [selectedSlot, setSelectedSlot] = useState<string>('11:00 AM')
-  const [lastBookedAppointment, setLastBookedAppointment] = useState<PatientAppointment | null>(null)
+  const [lastBookedAptId, setLastBookedAptId] = useState<string | null>(null)
 
   const slots = ['10:45 AM', '11:15 AM', '11:45 AM', '04:00 PM', '04:30 PM', '05:15 PM']
   const selectedConcern = clinic.concerns.find(c => c.id === selectedConcernId) || clinic.concerns[0]
@@ -66,25 +73,47 @@ export const PatientMobileView: React.FC = () => {
       timeSlot: selectedSlot,
       date: bookingDate,
     })
-    setLastBookedAppointment(apt)
+    setLastBookedAptId(apt.id)
     setBookingStep('confirmed')
+
+    // Automatically trigger WhatsApp confirmation link
+    const waLink = getPatientSelfBookingWhatsAppLink(apt)
+    try {
+      window.open(waLink, '_blank')
+    } catch {
+      // Browser popup blocker fallback
+    }
   }
 
-  // Active appointment to show on the welcome hub
-  const activeApt = lastBookedAppointment || myCurrentAppointment
-  const myToken = activeApt?.tokenNumber || 0
-  const patientsAhead = Math.max(0, myToken - currentToken)
-  const isMyTurnNow = myToken > 0 && currentToken === myToken
+  // Active appointment: look up live reactive object from appointments so status updates in real-time!
+  const liveLastBooked = lastBookedAptId ? appointments.find(a => a.id === lastBookedAptId) || null : null
+  const activeApt = liveLastBooked || myCurrentAppointment
+  const isAptCompleted = activeApt?.status === 'completed'
+  const isAptCancelled = activeApt?.status === 'cancelled'
+
+  // Multi-chair queue ahead calculation
+  const queueInfo = activeApt ? getQueueAheadForAppointment(activeApt) : {
+    patientsAhead: 0,
+    inChairPatient: null,
+    isNextUp: false,
+    isCurrentTurn: false,
+    isChairReady: false,
+  }
+
+  const patientsAhead = queueInfo.patientsAhead
+  const isMyTurnNow = activeApt?.status === 'in_chair'
+  const isNextUp = queueInfo.isNextUp && !isAptCompleted && !isAptCancelled && activeApt?.date === TODAY
+  const isChairReadyForMe = queueInfo.isChairReady && (activeApt?.status === 'waiting' || activeApt?.status === 'confirmed') && activeApt?.date === TODAY
 
   // Track sound alert to prevent re-triggering repeatedly
   const alertedAheadRef = useRef<boolean>(false)
   const alertedTurnRef = useRef<boolean>(false)
 
   useEffect(() => {
-    if (patientsAhead === 1 && !alertedAheadRef.current && myToken > 0) {
+    if (isNextUp && !alertedAheadRef.current) {
       sound.playOnePatientAhead()
       alertedAheadRef.current = true
-    } else if (patientsAhead !== 1) {
+    } else if (!isNextUp) {
       alertedAheadRef.current = false
     }
 
@@ -94,7 +123,7 @@ export const PatientMobileView: React.FC = () => {
     } else if (!isMyTurnNow) {
       alertedTurnRef.current = false
     }
-  }, [patientsAhead, isMyTurnNow, myToken])
+  }, [isNextUp, isMyTurnNow])
 
   const innerAppContent = (
     <div className={`w-full h-full flex flex-col transition-colors duration-300 ${
@@ -467,28 +496,51 @@ export const PatientMobileView: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* SECTION 2: GUARANTEED TIME SLOTS */}
+                    {/* SECTION 2: GUARANTEED TIME SLOTS (Up to 3 Chairs Concurrently) */}
                     <div>
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">
-                        2. {bookingDate === TODAY ? "Today's Guaranteed Slots" : bookingDate === TOMORROW ? "Tomorrow's Guaranteed Slots" : `Guaranteed Slots for ${formatDisplayDate(bookingDate)}`}
-                      </span>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                          2. {bookingDate === TODAY ? "Today's Guaranteed Slots" : bookingDate === TOMORROW ? "Tomorrow's Guaranteed Slots" : `Slots for ${formatDisplayDate(bookingDate)}`}
+                        </span>
+                        <span className="text-[10px] text-cyan-400 font-semibold">
+                          3 Operatories Running
+                        </span>
+                      </div>
                       <div className="grid grid-cols-2 gap-2">
                         {slots.map((slot) => {
                           const isSelected = selectedSlot === slot
+                          // Check if user's assigned chair is taken for this slot
+                          const isThisChairTaken = appointments.some(
+                            a => a.date === bookingDate && 
+                                 a.timeSlot === slot && 
+                                 a.chair === selectedConcern.chair && 
+                                 a.status !== 'cancelled'
+                          )
+                          // Count how many of the 3 chairs are booked for this slot
+                          const chairsBooked = appointments.filter(
+                            a => a.date === bookingDate && 
+                                 a.timeSlot === slot && 
+                                 a.status !== 'cancelled'
+                          ).length
+                          const chairsFree = Math.max(0, 3 - chairsBooked)
+
                           return (
                             <button
                               key={slot}
                               type="button"
-                              onClick={() => setSelectedSlot(slot)}
+                              disabled={isThisChairTaken}
+                              onClick={() => !isThisChairTaken && setSelectedSlot(slot)}
                               className={`relative p-3 rounded-2xl text-xs font-semibold text-center transition-all duration-200 overflow-hidden ${
-                                isDark ? 'pebble-card-dark' : 'pebble-card-light'
+                                isThisChairTaken
+                                  ? 'opacity-40 cursor-not-allowed bg-white/5 border border-white/5 text-slate-500'
+                                  : isDark ? 'pebble-card-dark' : 'pebble-card-light'
                               } ${
                                 isSelected 
                                   ? isDark ? 'text-white' : 'text-slate-900' 
                                   : isDark ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                               }`}
                             >
-                              {isSelected && (
+                              {isSelected && !isThisChairTaken && (
                                 <motion.div
                                   layoutId="activePatientSlotPill"
                                   className={`absolute inset-0 rounded-2xl ${
@@ -499,12 +551,17 @@ export const PatientMobileView: React.FC = () => {
                                   transition={{ type: 'spring', duration: 0.45 }}
                                 />
                               )}
-                              <span className="relative z-10 flex items-center justify-center gap-1.5 font-bold">
-                                {slot}
-                                {isSelected && (
-                                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                                )}
-                              </span>
+                              <div className="relative z-10 flex flex-col items-center justify-center gap-0.5 font-bold">
+                                <span className="flex items-center gap-1.5">
+                                  {slot}
+                                  {isSelected && !isThisChairTaken && (
+                                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                                  )}
+                                </span>
+                                <span className={`text-[9px] font-medium ${isThisChairTaken ? 'text-rose-400' : 'text-slate-400'}`}>
+                                  {isThisChairTaken ? 'Room Full' : `${chairsFree}/3 Rooms Open`}
+                                </span>
+                              </div>
                             </button>
                           )
                         })}
@@ -533,56 +590,99 @@ export const PatientMobileView: React.FC = () => {
                     animate={{ opacity: 1, scale: 1 }}
                     className="space-y-4 pt-1"
                   >
-                    <div className={`relative p-5 rounded-[36px] overflow-hidden text-center transition-all ${
-                      isDark 
-                        ? 'bg-gradient-to-b from-[#162235]/90 to-[#0F1624]/90 border border-cyan-400/40 shadow-[0_20px_60px_rgba(6,182,212,0.22),inset_0_1px_1px_rgba(255,255,255,0.3)]' 
-                        : 'bg-gradient-to-b from-white to-[#F0F7FF] border border-cyan-300 shadow-[0_20px_50px_rgba(6,182,212,0.18),inset_0_1px_2px_#ffffff]'
-                    }`}>
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold tracking-wide uppercase mb-3">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                        Token Confirmed Active
-                      </div>
+                    {(() => {
+                      const displayApt = liveLastBooked || activeApt
+                      return (
+                        <>
+                          <div className={`relative p-5 rounded-[36px] overflow-hidden text-center transition-all ${
+                            isDark 
+                              ? 'bg-gradient-to-b from-[#162235]/90 to-[#0F1624]/90 border border-cyan-400/40 shadow-[0_20px_60px_rgba(6,182,212,0.22),inset_0_1px_1px_rgba(255,255,255,0.3)]' 
+                              : 'bg-gradient-to-b from-white to-[#F0F7FF] border border-cyan-300 shadow-[0_20px_50px_rgba(6,182,212,0.18),inset_0_1px_2px_#ffffff]'
+                          }`}>
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold tracking-wide uppercase mb-3">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                              Token Confirmed Active
+                            </div>
 
-                      <div className="text-[11px] text-slate-400 uppercase tracking-widest font-semibold">Your Live Token</div>
-                      <div className="font-mono-num text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-emerald-400 tracking-tighter my-2">
-                        #{lastBookedAppointment?.tokenNumber}
-                      </div>
+                            <div className="text-[11px] text-slate-400 uppercase tracking-widest font-semibold">Your Live Token</div>
+                            <div className="font-mono-num text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-emerald-400 tracking-tighter my-2">
+                              #{displayApt?.tokenNumber}
+                            </div>
 
-                      <div className="text-xs font-bold">{lastBookedAppointment?.patientName}</div>
-                      <div className="text-[11px] text-cyan-400 font-medium">{lastBookedAppointment?.concernTitle}</div>
+                            <div className="text-xs font-bold">{displayApt?.patientName}</div>
+                            <div className="text-[11px] text-cyan-400 font-medium">{displayApt?.concernTitle}</div>
 
-                      <div className="mt-4 pt-4 border-t border-white/10">
-                        <div className="grid grid-cols-2 gap-2 text-left">
-                          <div className={`p-2.5 rounded-2xl ${isDark ? 'bg-black/30' : 'bg-white shadow-xs'}`}>
-                            <div className="text-[9px] uppercase font-bold text-slate-400">Appointment Date</div>
-                            <div className="font-mono-num text-xs font-bold text-cyan-400">
-                              {lastBookedAppointment?.date === TODAY 
-                                ? 'Today' 
-                                : lastBookedAppointment?.date === TOMORROW 
-                                  ? 'Tomorrow' 
-                                  : formatDisplayDate(lastBookedAppointment?.date || '')}
+                            <div className="mt-4 pt-4 border-t border-white/10">
+                              <div className="grid grid-cols-2 gap-2 text-left">
+                                <div className={`p-2.5 rounded-2xl ${isDark ? 'bg-black/30' : 'bg-white shadow-xs'}`}>
+                                  <div className="text-[9px] uppercase font-bold text-slate-400">Appointment Date</div>
+                                  <div className="font-mono-num text-xs font-bold text-cyan-400">
+                                    {displayApt?.date === TODAY 
+                                      ? 'Today' 
+                                      : displayApt?.date === TOMORROW 
+                                        ? 'Tomorrow' 
+                                        : formatDisplayDate(displayApt?.date || '')}
+                                  </div>
+                                </div>
+                                <div className={`p-2.5 rounded-2xl ${isDark ? 'bg-black/30' : 'bg-white shadow-xs'}`}>
+                                  <div className="text-[9px] uppercase font-bold text-slate-400">Guaranteed Slot</div>
+                                  <div className="font-mono-num text-xs font-bold text-emerald-400">
+                                    {displayApt?.timeSlot}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Operatory Assigned */}
+                            <div className="mt-3 text-[10px] text-slate-400">
+                              Assigned: <span className="font-bold text-cyan-400">{displayApt?.chair}</span>
                             </div>
                           </div>
-                          <div className={`p-2.5 rounded-2xl ${isDark ? 'bg-black/30' : 'bg-white shadow-xs'}`}>
-                            <div className="text-[9px] uppercase font-bold text-slate-400">Guaranteed Slot</div>
-                            <div className="font-mono-num text-xs font-bold text-emerald-400">
-                              {lastBookedAppointment?.timeSlot}
+
+                          {/* Instant WhatsApp Confirmation Card */}
+                          <div className={`p-4 rounded-3xl border transition-all ${
+                            isDark 
+                              ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300' 
+                              : 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                          }`}>
+                            <div className="flex items-center gap-2 mb-2">
+                              <div className="w-7 h-7 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
+                                <WhatsAppIcon className="w-4 h-4" />
+                              </div>
+                              <div>
+                                <div className="text-xs font-black">WhatsApp Token Confirmation</div>
+                                <div className="text-[10px] opacity-80">Track live queue anytime directly from WhatsApp</div>
+                              </div>
+                            </div>
+
+                            <div className="flex gap-2 mt-3">
+                              <a
+                                href={displayApt ? getPatientSelfBookingWhatsAppLink(displayApt) : '#'}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] shadow-sm transition-all flex items-center justify-center gap-1.5"
+                              >
+                                <WhatsAppIcon className="w-3.5 h-3.5" /> Open WhatsApp Chat
+                              </a>
+                              {displayApt && (
+                                <a
+                                  href={getShareTokenWhatsAppLink(displayApt)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={`py-2.5 px-3 rounded-xl font-bold text-[11px] transition-all flex items-center justify-center gap-1.5 border ${
+                                    isDark 
+                                      ? 'bg-white/5 hover:bg-white/10 text-white border-white/10' 
+                                      : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200 shadow-xs'
+                                  }`}
+                                >
+                                  Share Token
+                                </a>
+                              )}
                             </div>
                           </div>
-                        </div>
-                      </div>
-
-                      {lastBookedAppointment?.date === TODAY ? (
-                        <div className="mt-3 text-[10px] text-slate-400 flex items-center justify-center gap-2">
-                          <span>Serving #{currentToken}</span> • <span>{Math.max(0, (lastBookedAppointment?.tokenNumber || 0) - currentToken)} patients ahead</span>
-                        </div>
-                      ) : (
-                        <div className="mt-3 text-[10px] text-cyan-400 font-medium flex items-center justify-center gap-1.5">
-                          <Calendar className="w-3 h-3" />
-                          <span>Queue activates on {formatFullDate(lastBookedAppointment?.date || '')}</span>
-                        </div>
-                      )}
-                    </div>
+                        </>
+                      )
+                    })()}
 
                     <button
                       onClick={() => {
@@ -603,8 +703,8 @@ export const PatientMobileView: React.FC = () => {
           /* ── Sub-view B: Patient Welcome Landing Page ── */
             <div className="space-y-4 pt-2">
               
-              {/* Heads-up Alert Banner (When only 1 patient ahead) */}
-              {patientsAhead === 1 && activeApt && (
+              {/* Heads-up Alert Banner (When only 1 patient ahead in THIS operatory) */}
+              {isNextUp && activeApt && (
                 <div className={`p-3.5 rounded-3xl animate-bounce border flex items-center gap-3 ${
                   isDark 
                     ? 'bg-amber-500/20 border-amber-400/40 text-amber-300' 
@@ -614,16 +714,18 @@ export const PatientMobileView: React.FC = () => {
                     <BellRing className="w-4 h-4 animate-pulse" />
                   </div>
                   <div>
-                    <div className="text-xs font-black uppercase tracking-wider">Heads-up! You are Next Up</div>
+                    <div className="text-xs font-black uppercase tracking-wider">
+                      Heads-up! You are Next Up
+                    </div>
                     <div className="text-[11px] opacity-90 mt-0.5">
-                      Only 1 patient ahead. Please proceed to the clinic lobby.
+                      Only 1 patient ahead in <span className="font-bold underline">{activeApt.chair}</span>. Please proceed to the clinic lobby.
                     </div>
                   </div>
                 </div>
               )}
 
               {/* Called in Chair Banner */}
-              {isMyTurnNow && activeApt && (
+              {isMyTurnNow && activeApt && !isAptCompleted && (
                 <div className={`p-4 rounded-3xl animate-pulse border flex items-center gap-3 ${
                   isDark 
                     ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300 shadow-[0_0_30px_rgba(16,185,129,0.3)]' 
@@ -635,14 +737,74 @@ export const PatientMobileView: React.FC = () => {
                   <div>
                     <div className="text-xs font-black uppercase tracking-wider">Your Turn! Please Enter Chair</div>
                     <div className="text-[11px] opacity-90 mt-0.5">
-                      Doctor is ready in {activeApt.chair}. Proceed inside!
+                      Doctor is ready in <span className="font-extrabold underline">{activeApt.chair}</span>. Proceed inside!
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* Active Token Card (If booked) */}
-              {activeApt ? (
+              {/* Chair Ready Banner (0 ahead and chair is open) */}
+              {isChairReadyForMe && activeApt && (
+                <div className={`p-3.5 rounded-3xl border flex items-center gap-3 ${
+                  isDark 
+                    ? 'bg-cyan-500/15 border-cyan-400/30 text-cyan-300' 
+                    : 'bg-cyan-50 border-cyan-300 text-cyan-950 shadow-xs'
+                }`}>
+                  <div className="w-8 h-8 rounded-xl bg-cyan-400 text-slate-950 flex items-center justify-center shrink-0 font-bold">
+                    ✦
+                  </div>
+                  <div>
+                    <div className="text-xs font-black uppercase tracking-wider">
+                      {activeApt.chair} is Ready
+                    </div>
+                    <div className="text-[11px] opacity-90 mt-0.5">
+                      Zero patients ahead of you in this room. Reception will call your token shortly.
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Active Token Card OR Completed Consultation Card */}
+              {activeApt && isAptCompleted ? (
+                /* ── COMPLETED VISIT CARD ── */
+                <div className={`p-5 rounded-3xl relative overflow-hidden border transition-all ${
+                  isDark 
+                    ? 'bg-gradient-to-br from-emerald-950/40 via-slate-900 to-black border-emerald-500/30 shadow-md' 
+                    : 'bg-gradient-to-br from-emerald-50 via-white to-slate-50 border-emerald-200 shadow-sm'
+                }`}>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-400/30 uppercase tracking-wider">
+                        <CheckCircle2 className="w-3 h-3" /> Consultation Done
+                      </span>
+                      <div className="font-mono-num text-3xl font-black text-white mt-2">
+                        Token #{activeApt.tokenNumber}
+                      </div>
+                      <div className="text-xs font-extrabold text-slate-200 mt-0.5">{activeApt.concernTitle}</div>
+                      <div className="text-[11px] text-slate-400 mt-1">
+                        Completed in <span className="text-cyan-400 font-bold">{activeApt.chair}</span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] font-bold text-slate-400 block">{formatDisplayDate(activeApt.date)}</span>
+                      <span className="text-[10px] text-emerald-400 font-medium block mt-0.5">{activeApt.timeSlot}</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between">
+                    <span className="text-[11px] text-slate-400">Need post-care help or prescriptions?</span>
+                    <a
+                      href={`https://wa.me/${CLINIC_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Apex Dental, I just completed my visit for Token #${activeApt.tokenNumber} (${activeApt.concernTitle}). I have a follow-up question.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[10px] transition-colors"
+                    >
+                      <WhatsAppIcon className="w-3 h-3" /> Chat with Clinic
+                    </a>
+                  </div>
+                </div>
+              ) : activeApt ? (
+                /* ── ACTIVE VISIT IN PROGRESS / CONFIRMED ── */
                 <div className={`p-4 rounded-3xl relative overflow-hidden border transition-all ${
                   isDark 
                     ? 'bg-gradient-to-br from-[#162235] to-[#0F1624] border-cyan-400/40 shadow-md' 
@@ -662,17 +824,24 @@ export const PatientMobileView: React.FC = () => {
                         <Calendar className="w-3 h-3 text-cyan-400" />
                         <span>{formatDisplayDate(activeApt.date)}</span> • <span className="text-cyan-400 font-bold">{activeApt.timeSlot}</span>
                       </div>
+                      <div className="text-[10px] font-bold text-cyan-500 mt-1">
+                        Assigned: {activeApt.chair}
+                      </div>
                     </div>
                     <div className="text-right">
                       {activeApt.date === TODAY ? (
                         <>
-                          <div className="text-[10px] text-slate-400 font-bold uppercase">Now Serving</div>
-                          <div className="font-mono-num text-lg font-bold text-amber-400">#{currentToken}</div>
+                          <div className="text-[9px] text-slate-400 font-bold uppercase">Now in {activeApt.chair.split(' ')[0]}</div>
+                          <div className="font-mono-num text-lg font-bold text-amber-400">
+                            {queueInfo.inChairPatient ? `#${queueInfo.inChairPatient.tokenNumber}` : 'Chair Open'}
+                          </div>
                           <div className="text-[10px] text-slate-400 mt-1">
                             {isMyTurnNow ? (
                               <span className="text-emerald-400 font-bold">Your Turn!</span>
+                            ) : queueInfo.isChairReady ? (
+                              <span className="text-cyan-400 font-bold">You are Next!</span>
                             ) : (
-                              `${patientsAhead} ahead`
+                              `${patientsAhead} ahead in room`
                             )}
                           </div>
                         </>
@@ -685,6 +854,19 @@ export const PatientMobileView: React.FC = () => {
                         </div>
                       )}
                     </div>
+                  </div>
+
+                  {/* Direct WhatsApp tracker shortcut button inside card */}
+                  <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between">
+                    <span className="text-[10px] text-slate-400">Save token & track via WhatsApp:</span>
+                    <a
+                      href={getShareTokenWhatsAppLink(activeApt)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 hover:underline"
+                    >
+                      <WhatsAppIcon className="w-3 h-3" /> Save to WhatsApp
+                    </a>
                   </div>
                 </div>
               ) : (

@@ -9,6 +9,11 @@ import {
 import { useQueue, PatientAppointment, getFormattedDate } from '../../context/QueueContext'
 import { ThemedDatePicker } from '../common/ThemedDatePicker'
 import { ThemedDropdown } from '../common/ThemedDropdown'
+import { 
+  getPatientTokenWhatsAppLink, 
+  getCallChairWhatsAppLink, 
+  WhatsAppIcon 
+} from '../../utils/whatsapp'
 
 interface PendingActionModal {
   type: 'call_in_chair' | 'finish_session' | 'mark_arrived' | 'revert_to_waiting'
@@ -438,8 +443,23 @@ export const ReceptionDashboardView: React.FC = () => {
                     <div className={`font-extrabold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
                       {item.patientName}
                     </div>
-                    <div className={`text-[11px] font-mono-num mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                      {item.phone}
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className={`text-[11px] font-mono-num ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                        {item.phone}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          const waUrl = getPatientTokenWhatsAppLink(item)
+                          window.open(waUrl, '_blank')
+                        }}
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-500/15 px-1.5 py-0.5 rounded-lg border border-emerald-500/25 transition-all"
+                        title="Open WhatsApp chat with patient"
+                      >
+                        <WhatsAppIcon className="w-2.5 h-2.5" />
+                        <span>Ping</span>
+                      </button>
                     </div>
                   </div>
 
@@ -487,6 +507,24 @@ export const ReceptionDashboardView: React.FC = () => {
 
                   {/* 6. Generous Protected Action Buttons Area */}
                   <div className="xl:col-span-2 flex items-center xl:justify-end gap-2.5 w-full xl:w-auto pt-3 xl:pt-0 border-t xl:border-t-0 border-white/5">
+                    {/* 1-Click WhatsApp Dispatch Button */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        const waUrl = getPatientTokenWhatsAppLink(item)
+                        window.open(waUrl, '_blank')
+                      }}
+                      className={`p-2.5 rounded-2xl transition-all flex items-center justify-center shrink-0 border group ${
+                        isDark 
+                          ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border-emerald-500/30' 
+                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border-emerald-200'
+                      }`}
+                      title={`1-Click WhatsApp: Send Token #${item.tokenNumber} & Live Queue Link to ${item.patientName}`}
+                    >
+                      <WhatsAppIcon className="w-4 h-4 transition-transform group-hover:scale-110" />
+                    </button>
+
                     {isConfirmed && (
                       <button
                         onClick={() => setPendingAction({ type: 'mark_arrived', appointment: item })}
@@ -604,6 +642,19 @@ export const ReceptionDashboardView: React.FC = () => {
                 >
                   Cancel (Keep As Is)
                 </button>
+                {pendingAction.type === 'call_in_chair' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const waUrl = getCallChairWhatsAppLink(pendingAction.appointment)
+                      executePendingAction()
+                      window.open(waUrl, '_blank')
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-md transition-all flex items-center gap-1.5"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5" /> Call & WhatsApp
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={executePendingAction}
