@@ -60,8 +60,19 @@ export const PatientMobileView: React.FC = () => {
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!loginName.trim() || !loginPhone.trim()) return
-    loginPatient(loginName.trim(), loginPhone.trim())
+    const trimmedName = loginName.trim()
+    if (trimmedName.length < 3) {
+      alert("Please enter your full name (minimum 3 characters).")
+      return
+    }
+
+    const phoneClean = loginPhone.replace(/\D/g, '')
+    if (phoneClean.length < 10) {
+      alert("Please enter a valid WhatsApp number with at least 10 digits.")
+      return
+    }
+
+    loginPatient(trimmedName, loginPhone.trim())
   }
 
   const handleConfirmBooking = () => {
@@ -213,6 +224,7 @@ export const PatientMobileView: React.FC = () => {
                   <input
                     type="tel"
                     required
+                    pattern="[\+0-9\s\-]+"
                     placeholder="+91 98220 12345"
                     value={loginPhone}
                     onChange={(e) => setLoginPhone(e.target.value)}

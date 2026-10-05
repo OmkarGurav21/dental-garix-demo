@@ -38,6 +38,7 @@ export const ReceptionDashboardView: React.FC = () => {
   const [appointmentToEdit, setAppointmentToEdit] = useState<PatientAppointment | null>(null)
   const [editDate, setEditDate] = useState<string>('')
   const [editTimeSlot, setEditTimeSlot] = useState<string>('')
+  const [showEditDatePickerModal, setShowEditDatePickerModal] = useState(false)
 
   const TODAY = getFormattedDate(0)
   const YESTERDAY = getFormattedDate(-1)
@@ -403,10 +404,10 @@ export const ReceptionDashboardView: React.FC = () => {
           <div className="hidden xl:grid grid-cols-12 gap-4 px-5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
             <div className="col-span-1">Token</div>
             <div className="col-span-2">Patient Info</div>
-            <div className="col-span-3">Concern / Symptom</div>
+            <div className="col-span-2">Concern / Symptom</div>
             <div className="col-span-2">Operatory & Slot</div>
             <div className="col-span-2 text-center">Status</div>
-            <div className="col-span-2 text-right">Actions (Protected)</div>
+            <div className="col-span-3 text-right">Actions (Protected)</div>
           </div>
 
           {filtered.length === 0 ? (
@@ -469,7 +470,7 @@ export const ReceptionDashboardView: React.FC = () => {
                   </div>
 
                   {/* 3. Concern / Symptom */}
-                  <div className="xl:col-span-3">
+                  <div className="xl:col-span-2">
                     <div className={`font-semibold text-xs leading-snug ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
                       {item.concernTitle}
                     </div>
@@ -511,7 +512,7 @@ export const ReceptionDashboardView: React.FC = () => {
                   </div>
 
                   {/* 6. Generous Protected Action Buttons Area */}
-                  <div className="xl:col-span-2 flex items-center xl:justify-end gap-2.5 w-full xl:w-auto pt-3 xl:pt-0 border-t xl:border-t-0 border-white/5">
+                  <div className="xl:col-span-3 flex items-center xl:justify-end gap-2 w-full xl:w-auto pt-3 xl:pt-0 border-t xl:border-t-0 border-white/5">
                     {/* 1-Click WhatsApp Dispatch Button */}
                     <button
                       type="button"
@@ -806,39 +807,37 @@ export const ReceptionDashboardView: React.FC = () => {
               setAppointmentToEdit(null)
             }} className="space-y-4 mt-5">
               <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5 pl-1">
                   Date
                 </label>
-                <input
-                  type="date"
-                  required
-                  value={editDate}
-                  onChange={(e) => setEditDate(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 rounded-2xl text-xs outline-none ${
-                    isDark 
-                      ? 'bg-black/30 border border-white/10 text-white focus:border-cyan-400' 
-                      : 'bg-white border border-slate-200 text-slate-900 focus:border-cyan-400'
+                <button
+                  type="button"
+                  onClick={() => setShowEditDatePickerModal(true)}
+                  className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold flex items-center justify-between transition-all duration-200 outline-none text-left cursor-pointer ${
+                    isDark
+                      ? 'bg-black/40 border border-white/10 text-white hover:border-white/20'
+                      : 'bg-white border border-slate-200 text-slate-900 shadow-xs hover:border-slate-300'
                   }`}
-                />
+                >
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-cyan-400" />
+                    <span>{new Date(editDate + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                  </div>
+                  <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest bg-white/5 px-2 py-1 rounded-md">Change</div>
+                </button>
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                  Time Slot
-                </label>
-                <select
+                <ThemedDropdown
+                  label="Time Slot"
                   value={editTimeSlot}
-                  onChange={(e) => setEditTimeSlot(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 rounded-2xl text-xs outline-none ${
-                    isDark 
-                      ? 'bg-black/30 border border-white/10 text-white focus:border-cyan-400' 
-                      : 'bg-white border border-slate-200 text-slate-900 focus:border-cyan-400'
-                  }`}
-                >
-                  {['10:00 AM', '10:30 AM', '10:45 AM', '11:00 AM', '11:15 AM', '11:45 AM', '12:00 PM', '12:30 PM', '04:00 PM', '04:30 PM', '05:00 PM', '05:15 PM'].map(slot => (
-                    <option key={slot} value={slot}>{slot}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setEditTimeSlot(val)}
+                  options={[
+                    '10:00 AM', '10:30 AM', '10:45 AM', '11:00 AM', '11:15 AM', '11:45 AM', 
+                    '12:00 PM', '12:30 PM', '04:00 PM', '04:30 PM', '05:00 PM', '05:15 PM'
+                  ].map(slot => ({ id: slot, label: slot }))}
+                  isDark={isDark}
+                />
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-3">
@@ -860,6 +859,20 @@ export const ReceptionDashboardView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Themed Custom Glass Date Picker Modal for Edit */}
+      <ThemedDatePicker
+        isOpen={showEditDatePickerModal}
+        onClose={() => setShowEditDatePickerModal(false)}
+        selectedDate={editDate}
+        onSelectDate={(newDate) => {
+          setEditDate(newDate)
+          setShowEditDatePickerModal(false)
+        }}
+        isDark={isDark}
+        title="Reschedule Date"
+        subtitle="Select a new date for this appointment"
+      />
 
     </div>
   )
