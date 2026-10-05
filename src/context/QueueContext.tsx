@@ -60,6 +60,7 @@ interface QueueContextType {
     isCurrentTurn: boolean
     isChairReady: boolean
   }
+  updateAppointmentDetails: (id: string, updates: Partial<PatientAppointment>) => void
 }
 
 const QueueContext = createContext<QueueContextType | undefined>(undefined)
@@ -515,6 +516,35 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }
 
+  const updateAppointmentDetails = (id: string, updates: Partial<PatientAppointment>) => {
+    setAppointments(prev => prev.map(a => {
+      if (a.id === id) {
+        return { ...a, ...updates }
+      }
+      return a
+    }))
+
+    if (isSupabaseConfigured && supabase) {
+      const dbUpdates: any = {}
+      if (updates.date !== undefined) dbUpdates.date = updates.date
+      if (updates.timeSlot !== undefined) dbUpdates.time_slot = updates.timeSlot
+      if (updates.chair !== undefined) dbUpdates.chair = updates.chair
+      if (updates.concernId !== undefined) dbUpdates.concern_id = updates.concernId
+      if (updates.concernTitle !== undefined) dbUpdates.concern_title = updates.concernTitle
+      if (updates.status !== undefined) dbUpdates.status = updates.status
+      
+      if (Object.keys(dbUpdates).length > 0) {
+        supabase
+          .from('appointments')
+          .update(dbUpdates)
+          .eq('id', id)
+          .then(({ error }) => {
+            if (error) console.error('[Supabase] Update details error:', error.message)
+          })
+      }
+    }
+  }
+
   const advanceQueueWithConfirmation = () => {
     const nextWaiting = selectedDateAppointments.find(a => a.status === 'waiting')
     if (nextWaiting) {
@@ -587,6 +617,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         chairs,
         getActiveAppointmentForChair,
         getQueueAheadForAppointment,
+        updateAppointmentDetails,
       }}
     >
       {children}

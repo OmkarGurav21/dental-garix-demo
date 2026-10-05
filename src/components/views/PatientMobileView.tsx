@@ -20,7 +20,7 @@ export const PatientMobileView: React.FC = () => {
   const { 
     clinic, isDark, patientUser, loginPatient, logoutPatient,
     bookAppointment, appointments, currentToken, myCurrentAppointment, 
-    setActiveView, getQueueAheadForAppointment 
+    setActiveView, getQueueAheadForAppointment, updateStatus
   } = useQueue()
 
   const TODAY = getFormattedDate(0)
@@ -856,17 +856,35 @@ export const PatientMobileView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Direct WhatsApp tracker shortcut button inside card */}
-                  <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between">
-                    <span className="text-[10px] text-slate-400">Save token & track via WhatsApp:</span>
-                    <a
-                      href={getShareTokenWhatsAppLink(activeApt)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 hover:underline"
-                    >
-                      <WhatsAppIcon className="w-3 h-3" /> Save to WhatsApp
-                    </a>
+                  {/* Actions: Cancel & Track */}
+                  <div className="mt-3 pt-3 border-t border-white/10 flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] text-slate-400">Save token & track via WhatsApp:</span>
+                      <a
+                        href={getShareTokenWhatsAppLink(activeApt)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 hover:underline"
+                      >
+                        <WhatsAppIcon className="w-3 h-3" /> Save to WhatsApp
+                      </a>
+                    </div>
+                    {activeApt.status !== 'in_chair' && (
+                      <div className="flex items-center justify-between mt-1 pt-2 border-t border-white/5">
+                        <span className="text-[10px] text-slate-400">Need to change plans?</span>
+                        <button
+                          onClick={() => {
+                            if(window.confirm('Are you sure you want to cancel this appointment?')) {
+                              updateStatus(activeApt.id, 'cancelled')
+                              setLastBookedAptId(null)
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-400 hover:underline"
+                        >
+                          Cancel Appointment
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (

@@ -4,7 +4,7 @@ import {
   Users, UserCheck, Clock, Plus, ChevronRight, 
   Search, Play, AlertCircle, TrendingUp, Sparkles, 
   Activity, CheckCircle2, RotateCcw, X, ShieldAlert,
-  Calendar, ChevronLeft
+  Calendar, ChevronLeft, Edit2
 } from 'lucide-react'
 import { useQueue, PatientAppointment, getFormattedDate } from '../../context/QueueContext'
 import { ThemedDatePicker } from '../common/ThemedDatePicker'
@@ -16,14 +16,14 @@ import {
 } from '../../utils/whatsapp'
 
 interface PendingActionModal {
-  type: 'call_in_chair' | 'finish_session' | 'mark_arrived' | 'revert_to_waiting'
+  type: 'call_in_chair' | 'finish_session' | 'mark_arrived' | 'revert_to_waiting' | 'cancel_booking'
   appointment: PatientAppointment
 }
 
 export const ReceptionDashboardView: React.FC = () => {
   const { 
     clinic, isDark, appointments, currentToken, selectedDate, setSelectedDate,
-    updateStatus, addWalkIn, waitingCount, completedCount 
+    updateStatus, updateAppointmentDetails, addWalkIn, waitingCount, completedCount 
   } = useQueue()
 
   const [search, setSearch] = useState('')
@@ -35,6 +35,9 @@ export const ReceptionDashboardView: React.FC = () => {
 
   // Fail-Safe Confirmation Modal State
   const [pendingAction, setPendingAction] = useState<PendingActionModal | null>(null)
+  const [appointmentToEdit, setAppointmentToEdit] = useState<PatientAppointment | null>(null)
+  const [editDate, setEditDate] = useState<string>('')
+  const [editTimeSlot, setEditTimeSlot] = useState<string>('')
 
   const TODAY = getFormattedDate(0)
   const YESTERDAY = getFormattedDate(-1)
@@ -80,6 +83,8 @@ export const ReceptionDashboardView: React.FC = () => {
       updateStatus(appointment.id, 'waiting')
     } else if (type === 'revert_to_waiting') {
       updateStatus(appointment.id, 'waiting')
+    } else if (type === 'cancel_booking') {
+      updateStatus(appointment.id, 'cancelled')
     }
     setPendingAction(null)
   }
@@ -565,6 +570,37 @@ export const ReceptionDashboardView: React.FC = () => {
                         <RotateCcw className="w-4 h-4" />
                       </button>
                     )}
+
+                    {(isWaiting || isConfirmed) && (
+                      <>
+                        <button
+                          onClick={() => {
+                            setAppointmentToEdit(item)
+                            setEditDate(item.date)
+                            setEditTimeSlot(item.timeSlot)
+                          }}
+                          className={`p-2 rounded-2xl transition-all ${
+                            isDark 
+                              ? 'bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white' 
+                              : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900'
+                          }`}
+                          title="Edit Date/Time"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => setPendingAction({ type: 'cancel_booking', appointment: item })}
+                          className={`p-2 rounded-2xl transition-all ${
+                            isDark 
+                              ? 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300' 
+                              : 'bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-600'
+                          }`}
+                          title="Cancel Booking"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               )
@@ -634,13 +670,24 @@ export const ReceptionDashboardView: React.FC = () => {
                 </div>
               )}
 
+              {pendingAction.type === 'cancel_booking' && (
+                <div className="space-y-2">
+                  <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                    Are you sure you want to cancel the appointment for <strong className="text-rose-500 font-bold">Token #{pendingAction.appointment.tokenNumber} ({pendingAction.appointment.patientName})</strong>?
+                  </p>
+                  <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    This action cannot be undone. The patient will no longer be in the queue.
+                  </p>
+                </div>
+              )}
+
               <div className={`flex items-center justify-end gap-3 mt-6 pt-4 border-t ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
                 <button
                   type="button"
                   onClick={() => setPendingAction(null)}
                   className={`px-4 py-2 rounded-xl text-xs font-semibold ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'}`}
                 >
-                  Cancel (Keep As Is)
+                  Keep As Is
                 </button>
                 {pendingAction.type === 'call_in_chair' && (
                   <button
@@ -740,6 +787,79 @@ export const ReceptionDashboardView: React.FC = () => {
         title="Reception Date Navigation"
         subtitle="Select past archives or upcoming schedules"
       />
+
+      {/* Edit Appointment Modal */}
+      {appointmentToEdit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+          <div className={`w-full max-w-md p-6 rounded-[32px] ${isDark ? 'glass-panel-dark' : 'glass-panel-light'}`}>
+            <h2 className="text-lg font-bold">Edit Appointment</h2>
+            <p className="text-xs text-slate-400 mt-1">
+              Change slot or date for <strong className="text-cyan-400">Token #{appointmentToEdit.tokenNumber} ({appointmentToEdit.patientName})</strong>
+            </p>
+
+            <form onSubmit={(e) => {
+              e.preventDefault()
+              updateAppointmentDetails(appointmentToEdit.id, {
+                date: editDate,
+                timeSlot: editTimeSlot
+              })
+              setAppointmentToEdit(null)
+            }} className="space-y-4 mt-5">
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={editDate}
+                  onChange={(e) => setEditDate(e.target.value)}
+                  className={`w-full px-3.5 py-2.5 rounded-2xl text-xs outline-none ${
+                    isDark 
+                      ? 'bg-black/30 border border-white/10 text-white focus:border-cyan-400' 
+                      : 'bg-white border border-slate-200 text-slate-900 focus:border-cyan-400'
+                  }`}
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  Time Slot
+                </label>
+                <select
+                  value={editTimeSlot}
+                  onChange={(e) => setEditTimeSlot(e.target.value)}
+                  className={`w-full px-3.5 py-2.5 rounded-2xl text-xs outline-none ${
+                    isDark 
+                      ? 'bg-black/30 border border-white/10 text-white focus:border-cyan-400' 
+                      : 'bg-white border border-slate-200 text-slate-900 focus:border-cyan-400'
+                  }`}
+                >
+                  {['10:00 AM', '10:30 AM', '10:45 AM', '11:00 AM', '11:15 AM', '11:45 AM', '12:00 PM', '12:30 PM', '04:00 PM', '04:30 PM', '05:00 PM', '05:15 PM'].map(slot => (
+                    <option key={slot} value={slot}>{slot}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setAppointmentToEdit(null)}
+                  className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-md"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
     </div>
   )
