@@ -88,6 +88,34 @@ export const getFormattedDate = (offsetDays: number = 0): string => {
   return `${y}-${m}-${day}`
 }
 
+export const ALL_TIME_SLOTS = [
+  '10:00 AM', '10:30 AM', '10:45 AM', '11:00 AM', '11:15 AM', '11:45 AM', 
+  '12:00 PM', '12:30 PM', '04:00 PM', '04:30 PM', '05:00 PM', '05:15 PM'
+]
+
+export const getAvailableTimeSlots = (selectedDate: string, todayStr: string): string[] => {
+  if (selectedDate !== todayStr) {
+    return ALL_TIME_SLOTS
+  }
+
+  const now = new Date()
+  const currentHours = now.getHours()
+  const currentMinutes = now.getMinutes()
+
+  return ALL_TIME_SLOTS.filter(slot => {
+    const [time, modifier] = slot.split(' ')
+    let [hours, minutes] = time.split(':').map(Number)
+
+    if (modifier === 'PM' && hours < 12) hours += 12
+    if (modifier === 'AM' && hours === 12) hours = 0
+
+    if (currentHours > hours) return false
+    if (currentHours === hours && currentMinutes >= minutes) return false
+
+    return true
+  })
+}
+
 const TODAY = getFormattedDate(0)
 const YESTERDAY = getFormattedDate(-1)
 const TOMORROW = getFormattedDate(1)

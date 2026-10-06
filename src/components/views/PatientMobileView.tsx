@@ -6,7 +6,7 @@ import {
   Activity, ArrowRight, LogOut, CheckCircle2,
   AlertCircle, ShieldCheck, HeartPulse, BellRing
 } from 'lucide-react'
-import { useQueue, PatientAppointment, getFormattedDate } from '../../context/QueueContext'
+import { useQueue, PatientAppointment, getFormattedDate, getAvailableTimeSlots } from '../../context/QueueContext'
 import { sound } from '../../utils/soundEngine'
 import { ThemedDatePicker } from '../common/ThemedDatePicker'
 import { 
@@ -39,7 +39,7 @@ export const PatientMobileView: React.FC = () => {
   const [selectedSlot, setSelectedSlot] = useState<string>('11:00 AM')
   const [lastBookedAptId, setLastBookedAptId] = useState<string | null>(null)
 
-  const slots = ['10:45 AM', '11:15 AM', '11:45 AM', '04:00 PM', '04:30 PM', '05:15 PM']
+  const slots = getAvailableTimeSlots(bookingDate, getFormattedDate(0))
   const selectedConcern = clinic.concerns.find(c => c.id === selectedConcernId) || clinic.concerns[0]
 
   const formatDisplayDate = (dateStr: string) => {

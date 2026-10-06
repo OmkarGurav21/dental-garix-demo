@@ -6,7 +6,7 @@ import {
   Activity, CheckCircle2, RotateCcw, X, ShieldAlert,
   Calendar, ChevronLeft, Edit2
 } from 'lucide-react'
-import { useQueue, PatientAppointment, getFormattedDate } from '../../context/QueueContext'
+import { useQueue, PatientAppointment, getFormattedDate, getAvailableTimeSlots } from '../../context/QueueContext'
 import { ThemedDatePicker } from '../common/ThemedDatePicker'
 import { ThemedDropdown } from '../common/ThemedDropdown'
 import { 
@@ -832,10 +832,7 @@ export const ReceptionDashboardView: React.FC = () => {
                   label="Time Slot"
                   value={editTimeSlot}
                   onChange={(val) => setEditTimeSlot(val)}
-                  options={[
-                    '10:00 AM', '10:30 AM', '10:45 AM', '11:00 AM', '11:15 AM', '11:45 AM', 
-                    '12:00 PM', '12:30 PM', '04:00 PM', '04:30 PM', '05:00 PM', '05:15 PM'
-                  ].map(slot => ({ id: slot, label: slot }))}
+                  options={getAvailableTimeSlots(editDate, TODAY).map(slot => ({ id: slot, label: slot }))}
                   isDark={isDark}
                 />
               </div>
