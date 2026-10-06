@@ -135,6 +135,41 @@ class SoundEngine {
       // fallback
     }
   }
+
+  // 5. Text-To-Speech Voice Announcement
+  speakToken(tokenNumber: string, chairName: string) {
+    try {
+      if (!('speechSynthesis' in window)) return
+
+      // Cancel any ongoing speech
+      window.speechSynthesis.cancel()
+
+      const utterance = new SpeechSynthesisUtterance(`Token number ${tokenNumber}, please proceed to ${chairName}`)
+      
+      // Find a good voice (prioritize Indian English female, then UK, then US)
+      const voices = window.speechSynthesis.getVoices()
+      let preferredVoice = voices.find(v => v.lang === 'en-IN' && v.name.includes('Female'))
+      if (!preferredVoice) preferredVoice = voices.find(v => v.lang === 'en-IN')
+      if (!preferredVoice) preferredVoice = voices.find(v => v.lang === 'en-GB' && v.name.includes('Female'))
+      if (!preferredVoice) preferredVoice = voices.find(v => v.lang === 'en-GB')
+      if (!preferredVoice) preferredVoice = voices.find(v => v.name.includes('Female'))
+      
+      if (preferredVoice) {
+        utterance.voice = preferredVoice
+      }
+
+      utterance.rate = 0.9  // Slightly slower for clarity
+      utterance.pitch = 1.05 // A tiny bit higher for a polite, clear tone
+
+      // Play chime first, then delay speech slightly
+      this.playCalledInChair()
+      setTimeout(() => {
+        window.speechSynthesis.speak(utterance)
+      }, 1000) // Wait for the chime to ring out
+    } catch {
+      // fallback
+    }
+  }
 }
 
 export const sound = new SoundEngine()

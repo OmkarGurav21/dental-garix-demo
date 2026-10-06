@@ -345,7 +345,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             setAppointments(prev => prev.map(a => (a.id === apt.id ? apt : a)))
             if (apt.status === 'in_chair') {
               setCurrentToken(apt.tokenNumber)
-              sound.playCalledInChair()
+              sound.speakToken(apt.tokenNumber.toString(), apt.chair)
             }
           } else if (payload.eventType === 'DELETE') {
             setAppointments(prev => prev.filter(a => a.id !== payload.old.id))
@@ -477,7 +477,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (a.id === id) {
         if (newStatus === 'in_chair') {
           setCurrentToken(a.tokenNumber)
-          sound.playCalledInChair()
+          sound.speakToken(a.tokenNumber.toString(), a.chair)
         }
         return { ...a, status: newStatus }
       }
