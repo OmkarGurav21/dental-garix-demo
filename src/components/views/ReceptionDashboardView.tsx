@@ -47,12 +47,24 @@ export const ReceptionDashboardView: React.FC = () => {
   // Filter appointments for the currently selected date
   const dateAppointments = appointments.filter(a => a.date === selectedDate)
 
+  const timeToMinutes = (timeStr: string) => {
+    if (!timeStr) return 0;
+    const match = timeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
+    if (!match) return 0;
+    let [, h, m, mod] = match;
+    let hours = parseInt(h, 10);
+    let minutes = parseInt(m, 10);
+    if (mod.toUpperCase() === 'PM' && hours < 12) hours += 12;
+    if (mod.toUpperCase() === 'AM' && hours === 12) hours = 0;
+    return hours * 60 + minutes;
+  }
+
   const filtered = dateAppointments.filter(a => {
     const matchesSearch = a.patientName.toLowerCase().includes(search.toLowerCase()) || 
                           a.tokenNumber.toString().includes(search)
     const matchesChair = filterChair === 'all' || a.chair.includes(filterChair)
     return matchesSearch && matchesChair
-  })
+  }).sort((a, b) => timeToMinutes(a.timeSlot) - timeToMinutes(b.timeSlot))
 
   const isToday = selectedDate === TODAY
   const isPast = selectedDate < TODAY
