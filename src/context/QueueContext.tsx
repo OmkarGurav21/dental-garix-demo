@@ -24,6 +24,19 @@ export interface PatientAppointment {
   estimatedWaitMinutes: number
 }
 
+const sendBrowserNotification = (title: string, body: string) => {
+  if (!('Notification' in window)) return
+  if (Notification.permission === 'granted') {
+    new Notification(title, { body })
+  } else if (Notification.permission !== 'denied') {
+    Notification.requestPermission().then(permission => {
+      if (permission === 'granted') {
+        new Notification(title, { body })
+      }
+    })
+  }
+}
+
 interface QueueContextType {
   clinic: ClinicConfig
   isDark: boolean
@@ -217,6 +230,9 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [clinic] = useState<ClinicConfig>(getClinicConfig())
   const [isDark, setIsDark] = useState<boolean>(true)
   const [activeView, setActiveView] = useState<'patient' | 'reception' | 'tv'>('patient')
+  const activeViewRef = React.useRef(activeView)
+  React.useEffect(() => { activeViewRef.current = activeView }, [activeView])
+  
   const [selectedDate, setSelectedDate] = useState<string>(TODAY)
   
   // Auth state for patient
@@ -339,10 +355,19 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         (payload: any) => {
           if (payload.eventType === 'INSERT') {
             const apt = mapRowToAppointment(payload.new)
+            if (activeViewRef.current === 'reception') {
+              sendBrowserNotification('New Patient Booked', `Token #${apt.tokenNumber} for ${apt.patientName}`)
+            }
             setAppointments(prev => (prev.some(a => a.id === apt.id) ? prev : [...prev, apt]))
           } else if (payload.eventType === 'UPDATE') {
             const apt = mapRowToAppointment(payload.new)
-            setAppointments(prev => prev.map(a => (a.id === apt.id ? apt : a)))
+            setAppointments(prev => {
+              const oldApt = prev.find(a => a.id === apt.id)
+              if (activeViewRef.current === 'reception' && oldApt && oldApt.status !== 'waiting' && apt.status === 'waiting') {
+                sendBrowserNotification('Patient in Lobby', `Token #${apt.tokenNumber} - ${apt.patientName} just marked as arrived.`)
+              }
+              return prev.map(a => (a.id === apt.id ? apt : a))
+            })
             if (apt.status === 'in_chair') {
               setCurrentToken(apt.tokenNumber)
               sound.speakToken(apt.tokenNumber.toString(), apt.chair)

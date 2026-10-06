@@ -651,6 +651,25 @@ export const PatientMobileView: React.FC = () => {
                             </div>
                           </div>
 
+                          {/* Actions: Self Check-in */}
+                          {displayApt?.status === 'confirmed' && (
+                            <div className="mb-4">
+                              <button
+                                onClick={() => updateStatus(displayApt.id, 'waiting')}
+                                className={`w-full py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 transition-all ${
+                                  isDark 
+                                    ? 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.3)]' 
+                                    : 'bg-cyan-500 hover:bg-cyan-600 text-white shadow-cyan-500/30'
+                                }`}
+                              >
+                                <MapPin className="w-4 h-4" /> I'm in the Lobby
+                              </button>
+                              <p className="text-center text-[9.5px] text-slate-400 mt-2 px-2 font-medium">
+                                Tap this button once you arrive at the clinic so the receptionist knows you are here.
+                              </p>
+                            </div>
+                          )}
+
                           {/* Instant WhatsApp Confirmation Card */}
                           <div className={`p-4 rounded-3xl border transition-all ${
                             isDark 
