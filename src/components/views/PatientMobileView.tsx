@@ -16,6 +16,22 @@ import {
   CLINIC_WHATSAPP_NUMBER 
 } from '../../utils/whatsapp'
 
+const ToothIcon = ({ className }: { className?: string }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M12 21c-2.2 0-3-1.8-3-3v-2.5c0-.8-.6-1.5-1.5-1.5s-1.5.7-1.5 1.5V8a4 4 0 0 1 8 0v2h1v-2a4 4 0 0 1 8 0v7.5c0 .8-.6 1.5-1.5 1.5s-1.5-.7-1.5-1.5V18c0 1.2-.8 3-3 3z" />
+  </svg>
+)
+
+
 export const PatientMobileView: React.FC = () => {
   const { 
     clinic, isDark, patientUser, loginPatient, logoutPatient,
@@ -173,7 +189,7 @@ export const PatientMobileView: React.FC = () => {
                 </p>
               </div>
               <div className="w-11 h-11 rounded-2xl bg-cyan-500/20 text-cyan-400 border border-cyan-400/30 flex items-center justify-center font-black text-lg">
-                ✦
+                <ToothIcon className="w-5 h-5" />
               </div>
             </div>
 
