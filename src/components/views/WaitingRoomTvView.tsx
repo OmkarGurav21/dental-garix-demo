@@ -4,6 +4,20 @@ import { Volume2, Sparkles, MapPin, CheckCircle, Clock } from 'lucide-react'
 import { useQueue } from '../../context/QueueContext'
 import { sound } from '../../utils/soundEngine'
 
+const ToothIcon = ({ className }: { className?: string }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M 8 3 C 5.5 3 3.5 5 3.5 7.5 C 3.5 9 4.3 10.3 5.5 11 V 18 C 5.5 19.7 6.8 21 8.5 21 C 10 21 11 20 11 18.5 V 15 H 13 V 18.5 C 13 20 14 21 15.5 21 C 17.2 21 18.5 19.7 18.5 18 V 11 C 19.7 10.3 20.5 9 20.5 7.5 C 20.5 5 18.5 3 16 3 C 14.5 3 13 4 12 5 C 11 4 9.5 3 8 3 Z" />
+  </svg>
+)
 export const WaitingRoomTvView: React.FC = () => {
   const { clinic, isDark, appointments, currentToken, activeAppointment, chairs } = useQueue()
   const [time, setTime] = useState<string>('')
@@ -42,7 +56,7 @@ export const WaitingRoomTvView: React.FC = () => {
       }`}>
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-extrabold text-xl shadow-md border border-cyan-400/30">
-            ✦
+            <ToothIcon className="w-6 h-6" />
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight">{clinic.name}</h1>
