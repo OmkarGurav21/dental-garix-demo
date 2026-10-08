@@ -10,6 +10,7 @@ import {
   PulseRing,
   Shell,
   StatusPill,
+  ToothMark,
   WordCaption,
 } from "./components";
 import { C, FONT, MONO } from "./theme";
@@ -103,7 +104,10 @@ export const Shot2: React.FC = () => {
     { words: [w[1]], left: 170, rot: 1.2, idx: "02" },
     { words: [w[2], w[3]], left: 110, rot: -0.8, idx: "03" },
   ];
-  const quote = `${w[4].w}, ${w[5].w} ${w[6].w}?`;
+  const quote = `${w
+    .slice(4)
+    .map((x) => x.w)
+    .join(" ")}?`;
   const qs = popIn(f, w[4].t * fps, fps, 14);
   const jx = Math.sin(f * 1.35) * 3;
   const jy = Math.cos(f * 1.1) * 2.4;
@@ -215,9 +219,9 @@ export const Shot3: React.FC = () => {
   const gridScale = lerp(f, 0, 95, 1.16, 1);
   const glowW = wave(f, 9);
   const pills = [
-    { t: 128, label: "REAL-TIME", color: C.cyan },
-    { t: 140, label: "WHITE-LABEL", color: C.violet },
-    { t: 152, label: "ZERO-PASSWORD", color: C.emerald },
+    { t: 96, label: "REAL-TIME", color: C.cyan },
+    { t: 108, label: "WHITE-LABEL", color: C.violet },
+    { t: 120, label: "ZERO-PASSWORD", color: C.emerald },
   ];
   return (
     <Shell>
@@ -247,11 +251,11 @@ export const Shot3: React.FC = () => {
             justifyContent: "center",
             fontSize: 108,
             color: "#ffffff",
-            boxShadow: `0 0 ${70 + 40 * glowW}px rgba(34,211,238,0.55), 0 30px 60px rgba(0,0,0,0.5)`,
-          }}
-        >
-          &#10022;
-        </div>
+          boxShadow: `0 0 ${70 + 40 * glowW}px rgba(34,211,238,0.55), 0 30px 60px rgba(0,0,0,0.5)`,
+        }}
+      >
+        <ToothMark size={104} stroke={1.55} />
+      </div>
       </div>
       <div
         style={center(840, {
@@ -342,20 +346,20 @@ export const Shot4: React.FC = () => {
   const float = f > 24 ? Math.sin((f - 24) / 17) * 7 : 0;
 
   const s1: React.CSSProperties = {
-    opacity: p01(f, 4, 16) * (1 - p01(f, 64, 78)),
-    transform: `translateY(${lerp(f, 64, 80, 0, -70)}px)`,
+    opacity: p01(f, 4, 16) * (1 - p01(f, 95, 110)),
+    transform: `translateY(${lerp(f, 95, 112, 0, -70)}px)`,
   };
   const s2: React.CSSProperties = {
-    opacity: p01(f, 72, 86) * (1 - p01(f, 118, 130)),
-    transform: `translateY(${f < 72 ? 50 : lerp(f, 118, 132, 0, -70)}px)`,
+    opacity: p01(f, 104, 118) * (1 - p01(f, 152, 166)),
+    transform: `translateY(${f < 104 ? 50 : lerp(f, 152, 168, 0, -70)}px)`,
   };
-  const token = popIn(f, 132, fps, 11);
-  const wa = popIn(f, 186, fps, 10);
+  const token = popIn(f, 164, fps, 11);
+  const wa = popIn(f, 184, fps, 10);
 
   const concerns = [
-    { title: "Toothache & Sensitivity", dur: "30 min", at: 30 },
-    { title: "Cleaning & Yellow Stains", dur: "30 min", at: 40 },
-    { title: "Swollen & Bleeding Gums", dur: "20 min", at: 50 },
+    { title: "Toothache & Sensitivity", dur: "30 min", at: 22 },
+    { title: "Cleaning & Yellow Stains", dur: "30 min", at: 38 },
+    { title: "Swollen & Bleeding Gums", dur: "20 min", at: 54 },
   ];
   const slots = ["10:00 AM", "11:30 AM", "01:00 PM", "03:30 PM", "04:15 PM", "05:00 PM"];
 
@@ -402,7 +406,7 @@ export const Shot4: React.FC = () => {
                 fontSize: 22,
               }}
             >
-              &#10022;
+              <ToothMark size={26} stroke={1.8} />
             </div>
             <div>
               <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: 25, color: C.text }}>
@@ -478,7 +482,7 @@ export const Shot4: React.FC = () => {
                     background: i === 0 ? C.cyan : "rgba(255,255,255,0.04)",
                     color: i === 0 ? "#06222b" : C.dim,
                     border: i === 0 ? "none" : "1px solid rgba(255,255,255,0.09)",
-                    opacity: p01(f, 80, 92),
+                    opacity: p01(f, 112, 124),
                   }}
                 >
                   {i === 0 ? "Today \u2713" : d}
@@ -490,19 +494,19 @@ export const Shot4: React.FC = () => {
                 marginTop: 24,
                 fontFamily: MONO,
                 fontSize: 19,
-                letterSpacing: 2,
-                color: C.dimmer,
-                opacity: p01(f, 86, 98),
-              }}
-            >
-              TODAY&rsquo;S GUARANTEED SLOTS
-            </div>
-            <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-              {slots.map((sl, i) => {
-                const s = popIn(f, 88 + i * 5, fps, 13);
-                const selected = i === 3;
-                const full = i === 4;
-                const sel = popIn(f, 108, fps, 10);
+              letterSpacing: 2,
+              color: C.dimmer,
+              opacity: p01(f, 118, 130),
+            }}
+          >
+            TODAY&rsquo;S GUARANTEED SLOTS
+          </div>
+          <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+            {slots.map((sl, i) => {
+              const s = popIn(f, 122 + i * 6, fps, 13);
+              const selected = i === 3;
+              const full = i === 4;
+              const sel = popIn(f, 146, fps, 10);
                 return (
                   <div
                     key={sl}
@@ -516,13 +520,13 @@ export const Shot4: React.FC = () => {
                       fontFamily: MONO,
                       fontWeight: 700,
                       fontSize: 24,
-                      background: selected && f >= 108 ? "rgba(34,211,238,0.14)" : "rgba(255,255,255,0.04)",
-                      border: `1.5px solid ${selected && f >= 108 ? C.cyan : "rgba(255,255,255,0.08)"}`,
-                      color: full ? "rgba(244,63,94,0.6)" : selected && f >= 108 ? C.cyan : C.dim,
+                      background: selected && f >= 146 ? "rgba(34,211,238,0.14)" : "rgba(255,255,255,0.04)",
+                      border: `1.5px solid ${selected && f >= 146 ? C.cyan : "rgba(255,255,255,0.08)"}`,
+                      color: full ? "rgba(244,63,94,0.6)" : selected && f >= 146 ? C.cyan : C.dim,
                       opacity: s * (full ? 0.55 : 1),
                       transform: `scale(${0.85 + 0.15 * s})`,
                       boxShadow:
-                        selected && f >= 108
+                        selected && f >= 146
                           ? `0 0 ${26 * sel}px rgba(34,211,238,0.4)`
                           : undefined,
                     }}
@@ -538,13 +542,13 @@ export const Shot4: React.FC = () => {
                 marginTop: 20,
                 fontFamily: MONO,
                 fontSize: 19,
-                letterSpacing: 2,
-                color: C.emerald,
-                opacity: p01(f, 96, 110),
-              }}
-            >
-              &#9679; 3/3 ROOMS OPEN
-            </div>
+              letterSpacing: 2,
+              color: C.emerald,
+              opacity: p01(f, 136, 150),
+            }}
+          >
+            &#9679; 3/3 ROOMS OPEN
+          </div>
           </div>
 
           <div
@@ -606,15 +610,15 @@ export const Shot4: React.FC = () => {
               style={{
                 marginTop: 4,
                 fontFamily: FONT,
-                fontWeight: 600,
-                fontSize: 26,
-                color: C.text,
-                opacity: p01(f, 148, 162),
-              }}
-            >
-              Operatory 2 &middot; 03:30 PM
-            </div>
-            <div style={{ marginTop: 26, opacity: p01(f, 158, 172) }}>
+              fontWeight: 600,
+              fontSize: 26,
+              color: C.text,
+              opacity: p01(f, 180, 194),
+            }}
+          >
+            Operatory 2 &middot; 03:30 PM
+          </div>
+          <div style={{ marginTop: 26, opacity: p01(f, 188, 202) }}>
               <Chip color={C.amber} size={21}>
                 NO APP &middot; NO PASSWORD
               </Chip>
@@ -662,21 +666,21 @@ export const Shot5: React.FC = () => {
   const w = WORDS[5];
 
   const kpis = [
-    { label: "ACTIVE TOKEN", to: 14, prefix: "#", color: C.cyan, start: 10 },
-    { label: "IN LOBBY", to: 3, prefix: "", color: C.amber, start: 16 },
-    { label: "DONE TODAY", to: 12, prefix: "", color: C.emerald, start: 22 },
-    { label: "ON-TIME", to: 96, prefix: "", suffix: "%", color: C.text, start: 28 },
+    { label: "ACTIVE TOKEN", to: 14, prefix: "#", color: C.cyan, start: 8 },
+    { label: "IN LOBBY", to: 3, prefix: "", color: C.amber, start: 18 },
+    { label: "DONE TODAY", to: 12, prefix: "", color: C.emerald, start: 28 },
+    { label: "ON-TIME", to: 96, prefix: "", suffix: "%", color: C.text, start: 38 },
   ];
 
   let row13: "wait" | "arrived" | "chair" | "done" = "wait";
-  if (f >= 157) row13 = "done";
-  else if (f >= 140) row13 = "chair";
-  else if (f >= 123) row13 = "arrived";
+  if (f >= 147) row13 = "done";
+  else if (f >= 128) row13 = "chair";
+  else if (f >= 103) row13 = "arrived";
 
   const actions = [
-    { label: "Mark Arrived", glow: [108, 126] },
-    { label: "Call Chair", glow: [126, 144] },
-    { label: "Finish Session", glow: [144, 162] },
+    { label: "Mark Arrived", glow: [103, 121] },
+    { label: "Call Chair", glow: [128, 146] },
+    { label: "Finish Session", glow: [147, 165] },
   ];
 
   const rows = [
@@ -685,9 +689,56 @@ export const Shot5: React.FC = () => {
     { token: "#14", name: "Sara Khan", sub: "11:00 AM · Operatory 3", kind: "wait" as const },
   ];
 
+  const mainW = w.slice(0, 10);
+  const ctas = [
+    { w: w[10], label: "ARRIVED", color: C.blue },
+    { w: w[11], label: "CALLED", color: C.cyan },
+    { w: w[12], label: "DONE", color: C.emerald },
+  ];
+
   return (
     <Shell>
-      <WordCaption words={w} size={58} top={120} maxWidth={960} />
+      <WordCaption words={mainW} size={58} top={120} maxWidth={960} />
+      <div
+        style={{
+          position: "absolute",
+          top: 372,
+          left: 0,
+          right: 0,
+          display: "flex",
+          justifyContent: "center",
+          gap: 22,
+        }}
+      >
+        {ctas.map((c) => {
+          const at = Math.max(0, c.w.t * fps);
+          const spoken = f >= at;
+          const s = popIn(f, at, fps, 12);
+          return (
+            <div
+              key={c.label}
+              style={{
+                padding: "15px 36px",
+                borderRadius: 999,
+                fontFamily: MONO,
+                fontWeight: 700,
+                fontSize: 33,
+                letterSpacing: 4,
+                color: c.color,
+                background: `${c.color}1a`,
+                border: `1.5px solid ${c.color}80`,
+                opacity: spoken ? 0.5 + 0.5 * s : 0.14,
+                transform: spoken
+                  ? `translateY(${(1 - s) * 14}px) scale(${0.9 + 0.1 * s})`
+                  : "scale(0.9)",
+                boxShadow: spoken ? `0 0 30px ${c.color}40` : undefined,
+              }}
+            >
+              {c.label}
+            </div>
+          );
+        })}
+      </div>
       <div style={{ position: "absolute", top: 450, left: 50, right: 50 }}>
         <GlassCard style={{ padding: 40, height: 1120 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -872,10 +923,10 @@ export const Shot5: React.FC = () => {
                 background: "linear-gradient(135deg,#06b6de,#2563eb)",
                 fontFamily: FONT,
                 fontWeight: 700,
-                fontSize: 23,
-                color: "#04141c",
-                opacity: popIn(f, 168, fps),
-                transform: `scale(${0.8 + 0.2 * popIn(f, 168, fps)})`,
+              fontSize: 23,
+              color: "#04141c",
+              opacity: popIn(f, 165, fps),
+              transform: `scale(${0.8 + 0.2 * popIn(f, 165, fps)})`,
                 boxShadow: "0 0 36px rgba(34,211,238,0.4)",
               }}
             >

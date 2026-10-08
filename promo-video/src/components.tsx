@@ -301,6 +301,25 @@ export const GlassCard: React.FC<{
   </div>
 );
 
+export const ToothMark: React.FC<{
+  size: number;
+  color?: string;
+  stroke?: number;
+}> = ({ size, color = "#ffffff", stroke = 1.7 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={stroke}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M 8 3 C 5.5 3 3.5 5 3.5 7.5 C 3.5 9 4.3 10.3 5.5 11 V 18 C 5.5 19.7 6.8 21 8.5 21 C 10 21 11 20 11 18.5 V 15 H 13 V 18.5 C 13 20 14 21 15.5 21 C 17.2 21 18.5 19.7 18.5 18 V 11 C 19.7 10.3 20.5 9 20.5 7.5 C 20.5 5 18.5 3 16 3 C 14.5 3 13 4 12 5 C 11 4 9.5 3 8 3 Z" />
+  </svg>
+);
+
 export const PulseRing: React.FC<{
   size: number;
   color: string;

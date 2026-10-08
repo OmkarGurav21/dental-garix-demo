@@ -59,7 +59,7 @@ interface QueueContextType {
   }) => PatientAppointment
   updateStatus: (id: string, newStatus: PatientAppointment['status']) => void
   advanceQueueWithConfirmation: () => void
-  addWalkIn: (name: string, concernId: string) => void
+  addWalkIn: (name: string, concernId: string, phone?: string, date?: string, timeSlot?: string) => void
   activeAppointment: PatientAppointment | null
   waitingCount: number
   completedCount: number
@@ -610,24 +610,30 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }
 
-  const addWalkIn = (name: string, concernId: string) => {
+  const addWalkIn = (name: string, concernId: string, phone?: string, date?: string, timeSlot?: string) => {
     const concern = clinic.concerns.find(c => c.id === concernId) || clinic.concerns[0]
-    const todayApts = appointments.filter(a => a.date === TODAY)
-    const nextToken = todayApts.length > 0 
-      ? Math.max(...todayApts.map(a => a.tokenNumber)) + 1 
+    
+    // Assign tokens based on the selected date (or TODAY)
+    const targetDate = date || TODAY
+    const targetDateApts = appointments.filter(a => a.date === targetDate)
+    const nextToken = targetDateApts.length > 0 
+      ? Math.max(...targetDateApts.map(a => a.tokenNumber)) + 1 
       : 1
+    
+    // If it's for today and timeSlot is unspecified, status should be 'waiting' or 'confirmed'
+    const isToday = targetDate === TODAY
     
     const newWalkIn: PatientAppointment = {
       id: `walkin-${Date.now()}`,
       tokenNumber: nextToken,
       patientName: name || `Walk-in Patient #${nextToken}`,
-      phone: 'Walk-in Desk',
+      phone: phone || 'Walk-in Desk',
       concernId: concern.id,
       concernTitle: concern.title,
       chair: concern.chair,
-      date: TODAY,
-      timeSlot: 'Now (Walk-in)',
-      status: 'waiting',
+      date: targetDate,
+      timeSlot: timeSlot || 'Now (Walk-in)',
+      status: isToday && !timeSlot ? 'waiting' : 'confirmed',
       createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       estimatedWaitMinutes: waitingCount * 15 + 10,
     }

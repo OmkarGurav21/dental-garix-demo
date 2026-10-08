@@ -5,11 +5,11 @@ FFMPEG = r"D:\Garix Projects\dental-garix-demo\promo-video\node_modules\ffmpeg-s
 OUT = os.path.join(os.path.dirname(__file__), "vo")
 os.makedirs(OUT, exist_ok=True)
 
-VOICE = "en-IN-PrabhatNeural"
+VOICE = "en-US-ChristopherNeural"
 
 LINES = {
     1: "Every dental clinic has the same silent problem.",
-    2: "Walk-ins, tokens, phone calls. Doctor, kab aayenge?",
+    2: "Walk-ins, tokens, phone calls. When will the doc arrive?",
     3: "Meet Garix Dental OS. The live operating system for your clinic.",
     4: "Your patient books on their phone in thirty seconds. No app, no password, just name and WhatsApp.",
     5: "Your front desk runs the whole day with one tap. Arrived, called, done.",

@@ -8,16 +8,16 @@ export const TOTAL = 1800;
 export type Seg = { id: number; start: number; dur: number };
 
 export const SEGS: Seg[] = [
-  { id: 1, start: 0, dur: 106 },
-  { id: 2, start: 106, dur: 148 },
-  { id: 3, start: 254, dur: 172 },
-  { id: 4, start: 426, dur: 252 },
-  { id: 5, start: 678, dur: 183 },
-  { id: 6, start: 861, dur: 161 },
-  { id: 7, start: 1022, dur: 207 },
-  { id: 8, start: 1229, dur: 236 },
-  { id: 9, start: 1465, dur: 171 },
-  { id: 10, start: 1636, dur: 164 },
+  { id: 1, start: 0, dur: 98 },
+  { id: 2, start: 98, dur: 162 },
+  { id: 3, start: 260, dur: 158 },
+  { id: 4, start: 418, dur: 246 },
+  { id: 5, start: 664, dur: 212 },
+  { id: 6, start: 876, dur: 146 },
+  { id: 7, start: 1022, dur: 216 },
+  { id: 8, start: 1238, dur: 226 },
+  { id: 9, start: 1464, dur: 161 },
+  { id: 10, start: 1625, dur: 175 },
 ];
 
 export type W = { t: number; d: number; w: string };
@@ -32,25 +32,38 @@ export const WORDS: Record<number, W[]> = Object.fromEntries(
 
 export type Sfx = { src: string; at: number; vol: number };
 
-const whooshes = SEGS.slice(1).map((s) => ({
+type RelSfx = { seg: number; rel: number; src: string; vol: number };
+
+const relSfx: RelSfx[] = [
+  { seg: 3, rel: 2, src: "audio/sting.wav", vol: 0.6 },
+  { seg: 4, rel: 104, src: "audio/pop.wav", vol: 0.45 },
+  { seg: 4, rel: 162, src: "audio/pop.wav", vol: 0.4 },
+  { seg: 4, rel: 184, src: "audio/pop.wav", vol: 0.45 },
+  { seg: 5, rel: 103, src: "audio/pop.wav", vol: 0.4 },
+  { seg: 5, rel: 128, src: "audio/bell.wav", vol: 0.6 },
+  { seg: 5, rel: 147, src: "audio/ding.wav", vol: 0.5 },
+  { seg: 5, rel: 165, src: "audio/pop.wav", vol: 0.4 },
+  { seg: 6, rel: 30, src: "audio/bell.wav", vol: 0.55 },
+  { seg: 6, rel: 100, src: "audio/pop.wav", vol: 0.45 },
+  { seg: 7, rel: 158, src: "audio/ding.wav", vol: 0.5 },
+  { seg: 8, rel: 45, src: "audio/pop.wav", vol: 0.4 },
+  { seg: 8, rel: 91, src: "audio/pop.wav", vol: 0.4 },
+  { seg: 8, rel: 170, src: "audio/ding.wav", vol: 0.5 },
+  { seg: 9, rel: 75, src: "audio/pop.wav", vol: 0.25 },
+  { seg: 9, rel: 102, src: "audio/pop.wav", vol: 0.25 },
+  { seg: 9, rel: 126, src: "audio/pop.wav", vol: 0.3 },
+  { seg: 10, rel: 118, src: "audio/chime.wav", vol: 0.5 },
+];
+
+const segStart = (id: number) => SEGS.find((s) => s.id === id)!.start;
+
+const whooshes: Sfx[] = SEGS.slice(1).map((s) => ({
   src: "audio/whoosh.wav",
   at: s.start - 14,
-  vol: 0.5,
+  vol: 0.08,
 }));
 
 export const SFX: Sfx[] = [
   ...whooshes,
-  { src: "audio/chime.wav", at: 256, vol: 0.55 },
-  { src: "audio/pop.wav", at: 555, vol: 0.45 },
-  { src: "audio/pop.wav", at: 612, vol: 0.35 },
-  { src: "audio/pop.wav", at: 801, vol: 0.4 },
-  { src: "audio/pop.wav", at: 835, vol: 0.45 },
-  { src: "audio/bell.wav", at: 980, vol: 0.6 },
-  { src: "audio/ding.wav", at: 1233, vol: 0.45 },
-  { src: "audio/pop.wav", at: 1317, vol: 0.4 },
-  { src: "audio/ding.wav", at: 1397, vol: 0.5 },
-  { src: "audio/pop.wav", at: 1542, vol: 0.25 },
-  { src: "audio/pop.wav", at: 1568, vol: 0.25 },
-  { src: "audio/pop.wav", at: 1600, vol: 0.3 },
-  { src: "audio/chime.wav", at: 1716, vol: 0.5 },
+  ...relSfx.map((s) => ({ src: s.src, at: segStart(s.seg) + s.rel, vol: s.vol })),
 ];

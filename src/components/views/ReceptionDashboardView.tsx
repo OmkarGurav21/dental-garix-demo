@@ -29,7 +29,11 @@ export const ReceptionDashboardView: React.FC = () => {
   const [search, setSearch] = useState('')
   const [filterChair, setFilterChair] = useState<string>('all')
   const [walkInName, setWalkInName] = useState('')
+  const [walkInPhone, setWalkInPhone] = useState('')
+  const [walkInDate, setWalkInDate] = useState<string>(getFormattedDate(0))
+  const [walkInTimeSlot, setWalkInTimeSlot] = useState<string>('')
   const [showWalkInModal, setShowWalkInModal] = useState(false)
+  const [showWalkInDatePickerModal, setShowWalkInDatePickerModal] = useState(false)
   const [selectedConcernId, setSelectedConcernId] = useState(clinic.concerns[0].id)
   const [showDatePickerModal, setShowDatePickerModal] = useState(false)
 
@@ -72,8 +76,11 @@ export const ReceptionDashboardView: React.FC = () => {
 
   const handleAddWalkIn = (e: React.FormEvent) => {
     e.preventDefault()
-    addWalkIn(walkInName.trim(), selectedConcernId)
+    addWalkIn(walkInName.trim(), selectedConcernId, walkInPhone.trim(), walkInDate, walkInTimeSlot)
     setWalkInName('')
+    setWalkInPhone('')
+    setWalkInDate(TODAY)
+    setWalkInTimeSlot('')
     setShowWalkInModal(false)
   }
 
@@ -752,10 +759,57 @@ export const ReceptionDashboardView: React.FC = () => {
                       : 'bg-white border border-slate-200 text-slate-900 focus:border-cyan-400'
                   }`}
                 />
-              </div>
+                              </div>
 
-              <ThemedDropdown
-                label="Primary Concern"
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                    WhatsApp Number
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="e.g. 9876543210"
+                    value={walkInPhone}
+                    onChange={(e) => setWalkInPhone(e.target.value)}
+                    className={`w-full px-3.5 py-2.5 rounded-2xl text-xs outline-none ${
+                      isDark 
+                        ? 'bg-black/30 border border-white/10 text-white focus:border-cyan-400' 
+                        : 'bg-white border border-slate-200 text-slate-900 focus:border-cyan-400'
+                    }`}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                      Date
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowWalkInDatePickerModal(true)}
+                      className={`w-full px-3.5 py-2.5 rounded-2xl text-xs outline-none text-left flex items-center justify-between ${
+                        isDark 
+                          ? 'bg-black/30 border border-white/10 text-white focus:border-cyan-400' 
+                          : 'bg-white border border-slate-200 text-slate-900 focus:border-cyan-400'
+                      }`}
+                    >
+                      {new Date(walkInDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                    </button>
+                  </div>
+                  <div>
+                    <ThemedDropdown
+                      label="Time Slot"
+                      value={walkInTimeSlot}
+                      onChange={(val) => setWalkInTimeSlot(val)}
+                      options={[
+                        { id: '', label: 'Now (Walk-in)' },
+                        ...getAvailableTimeSlots(walkInDate, TODAY).map(t => ({ id: t, label: t }))
+                      ]}
+                      isDark={isDark}
+                    />
+                  </div>
+                </div>
+
+                <ThemedDropdown  label="Primary Concern"
                 value={selectedConcernId}
                 onChange={(val) => setSelectedConcernId(val)}
                 options={clinic.concerns.map((c) => ({
@@ -787,7 +841,21 @@ export const ReceptionDashboardView: React.FC = () => {
         </div>
       )}
 
-      {/* Themed Custom Glass Date Picker Modal */}
+              {/* Themed Custom Glass Date Picker Modal for Walk In */}
+        <ThemedDatePicker
+          isOpen={showWalkInDatePickerModal}
+          onClose={() => setShowWalkInDatePickerModal(false)}
+          selectedDate={walkInDate}
+          onSelectDate={(newDate) => {
+            setWalkInDate(newDate)
+            setShowWalkInDatePickerModal(false)
+          }}
+          isDark={isDark}
+          title="Select Walk-in Date"
+          subtitle="Choose a date for this walk-in appointment"
+        />
+
+        {/* Themed Custom Glass Date Picker Modal */}
       <ThemedDatePicker
         isOpen={showDatePickerModal}
         onClose={() => setShowDatePickerModal(false)}

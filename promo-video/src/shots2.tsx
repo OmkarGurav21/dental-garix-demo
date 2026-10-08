@@ -9,6 +9,7 @@ import {
   PulseRing,
   Shell,
   StatusPill,
+  ToothMark,
   WordCaption,
 } from "./components";
 import { C, FONT, MONO } from "./theme";
@@ -26,10 +27,10 @@ export const Shot6: React.FC = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const w = WORDS[6];
-  const flip = p01(f, 118, 136);
-  const flipped = f >= 121;
-  const flash = p01(f, 121, 131);
-  const wavesActive = f >= 88 && f <= 145;
+  const flip = p01(f, 96, 116);
+  const flipped = f >= 102;
+  const flash = p01(f, 102, 112);
+  const wavesActive = f >= 60 && f <= 120;
 
   const tiles = [
     { label: "OPERATORY 1", before: "#12", beforeColor: C.cyan, after: "FREE", afterColor: C.emerald },
@@ -104,7 +105,7 @@ export const Shot6: React.FC = () => {
                     key={i}
                     size={420 + i * 60}
                     color="rgba(34,211,238,0.5)"
-                    f={f - 92 - i * 12}
+                    f={f - 66 - i * 12}
                     speed={14}
                     style={{
                       left: "50%",
@@ -220,8 +221,8 @@ export const Shot6: React.FC = () => {
               alignItems: "center",
               padding: "0 26px",
               justifyContent: "space-between",
-              opacity: p01(f, 50, 64),
-              transform: `translateY(${(1 - p01(f, 50, 64)) * 24}px)`,
+              opacity: p01(f, 44, 58),
+              transform: `translateY(${(1 - p01(f, 44, 58)) * 24}px)`,
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
@@ -244,12 +245,12 @@ export const Shot6: React.FC = () => {
           </div>
         </div>
       </div>
-      <div style={center(1420, { opacity: p01(f, 60, 76) })}>
+      <div style={center(1420, { opacity: p01(f, 46, 60) })}>
         <Chip color={C.cyan} size={24}>
           VOICE + CHIME ANNOUNCEMENTS
         </Chip>
       </div>
-      <div style={center(1520, { opacity: p01(f, 74, 92) })}>
+      <div style={center(1520, { opacity: p01(f, 60, 78) })}>
         <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 30, color: C.dim }}>
           The lobby stays calm. Everyone knows their turn.
         </div>
@@ -262,15 +263,15 @@ export const Shot7: React.FC = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const w = WORDS[7];
-  const flipped = f >= 66;
+  const flipped = f >= 64;
   const hub = { x: 540, y: 1250 };
   const targets = [
     { x: 250, y: 1140, label: "PATIENT PHONE", popAt: 6 },
     { x: 830, y: 1140, label: "RECEPTION DESK", popAt: 14 },
     { x: 540, y: 1560, label: "LOBBY TV", popAt: 22 },
   ];
-  const shock = p01(f, 103, 130);
-  const synced = popIn(f, 149, fps, 12);
+  const shock = p01(f, 66, 96);
+  const synced = popIn(f, 158, fps, 12);
 
   return (
     <Shell>
@@ -409,46 +410,46 @@ export const Shot8: React.FC = () => {
   }[] = [
     {
       key: "chairs",
-      popAt: 4,
+      popAt: 6,
       rot: -1.4,
       accent: C.cyan,
       label: "CHAIRS IN PARALLEL",
       sub: "concurrent operatories",
       body: (
         <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: 140, color: C.cyan, lineHeight: 1 }}>
-          <CountUp to={3} start={4} dur={14} />
+          <CountUp to={3} start={6} dur={14} />
         </div>
       ),
     },
     {
       key: "wait",
-      popAt: 40,
+      popAt: 45,
       rot: 1.2,
       accent: C.amber,
       label: "AVERAGE WAIT",
       sub: "door to chair",
       body: (
         <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: 110, color: C.amber, lineHeight: 1 }}>
-          <CountUp to={9} start={40} dur={16} prefix="~" suffix="m" />
+          <CountUp to={9} start={45} dur={16} prefix="~" suffix="m" />
         </div>
       ),
     },
     {
       key: "ontime",
-      popAt: 88,
+      popAt: 91,
       rot: 1,
       accent: C.emerald,
       label: "ON-TIME ADHERENCE",
       sub: "this month",
       body: (
         <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: 110, color: C.emerald, lineHeight: 1 }}>
-          <CountUp to={96} start={88} dur={30} suffix="%" />
+          <CountUp to={96} start={91} dur={30} suffix="%" />
         </div>
       ),
     },
     {
       key: "zero",
-      popAt: 168,
+      popAt: 170,
       rot: -1.1,
       accent: C.amber,
       label: "WAITING ANXIETY",
@@ -567,16 +568,16 @@ export const Shot9: React.FC = () => {
       grad: "linear-gradient(135deg,#10b981,#06b6de)",
     },
   ];
-  const idx = f >= 120 ? 2 : f >= 55 ? 1 : 0;
+  const idx = f >= 116 ? 2 : f >= 66 ? 1 : 0;
   const clinic = clinics[idx];
-  const enter = popIn(f, idx === 0 ? 4 : idx === 1 ? 55 : 120, fps, 12);
+  const enter = popIn(f, idx === 0 ? 4 : idx === 1 ? 66 : 116, fps, 12);
   const swapFlash =
-    (f >= 55 && f < 64 ? 1 - p01(f, 55, 64) : 0) + (f >= 120 && f < 129 ? 1 - p01(f, 120, 129) : 0);
+    (f >= 66 && f < 75 ? 1 - p01(f, 66, 75) : 0) + (f >= 116 && f < 125 ? 1 - p01(f, 116, 125) : 0);
 
   const pills = [
-    { t: 77, label: "YOUR BRAND", color: C.cyan },
-    { t: 103, label: "YOUR PATIENTS", color: C.emerald },
-    { t: 135, label: "YOUR QUEUE", color: C.amber },
+    { t: 75, label: "YOUR BRAND", color: C.cyan },
+    { t: 102, label: "YOUR PATIENTS", color: C.emerald },
+    { t: 126, label: "YOUR QUEUE", color: C.amber },
   ];
 
   return (
@@ -612,7 +613,7 @@ export const Shot9: React.FC = () => {
               opacity: enter,
             }}
           >
-            &#10022;
+            <ToothMark size={74} stroke={1.7} />
           </div>
           <div
             key={`n-${idx}`}
@@ -636,7 +637,7 @@ export const Shot9: React.FC = () => {
               fontWeight: 500,
               fontSize: 29,
               color: C.dim,
-              opacity: popIn(f, (idx === 0 ? 4 : idx === 1 ? 55 : 120) + 8, fps),
+              opacity: popIn(f, (idx === 0 ? 4 : idx === 1 ? 66 : 116) + 8, fps),
             }}
           >
             {clinic.place}
@@ -647,7 +648,7 @@ export const Shot9: React.FC = () => {
               fontFamily: MONO,
               fontSize: 23,
               color: C.dimmer,
-              opacity: popIn(f, (idx === 0 ? 4 : idx === 1 ? 55 : 120) + 16, fps),
+              opacity: popIn(f, (idx === 0 ? 4 : idx === 1 ? 66 : 116) + 16, fps),
             }}
           >
             Mon&ndash;Sat &middot; 10:00 AM &ndash; 8:30 PM
@@ -686,7 +687,7 @@ export const Shot9: React.FC = () => {
           );
         })}
       </div>
-      <div style={center(1470, { opacity: p01(f, 155, 170) })}>
+      <div style={center(1470, { opacity: p01(f, 140, 155) })}>
         <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 30, color: C.dim }}>
           One codebase. Many clinics.
         </div>
@@ -701,11 +702,11 @@ export const Shot10: React.FC = () => {
   const w = WORDS[10];
   const logo = popIn(f, 2, fps, 11);
   const markA = popIn(f, Math.max(4, w[0].t * fps), fps, 12);
-  const markB = popIn(f, Math.max(16, w[1].t * fps), fps, 12);
-  const url = popIn(f, 80, fps, 11);
-  const chip = popIn(f, 110, fps, 12);
+  const markB = popIn(f, Math.max(11, w[1].t * fps), fps, 12);
+  const url = popIn(f, 118, fps, 11);
+  const chip = popIn(f, 138, fps, 12);
   const glowW = wave(f, 8);
-  const endScale = lerp(f, 120, 164, 1, 1.03);
+  const endScale = lerp(f, 130, 170, 1, 1.03);
 
   return (
     <Shell>
@@ -731,7 +732,7 @@ export const Shot10: React.FC = () => {
               boxShadow: `0 0 ${60 + 30 * glowW}px rgba(34,211,238,0.55), 0 26px 60px rgba(0,0,0,0.5)`,
             }}
           >
-            &#10022;
+            <ToothMark size={86} stroke={1.6} />
           </div>
         </div>
         <div
