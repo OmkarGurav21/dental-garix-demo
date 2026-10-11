@@ -3,12 +3,16 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { 
   X, Calendar, Clock, Pill, FileText, CreditCard, 
   Plus, CheckCircle2, AlertCircle, User, Stethoscope, 
-  Send, History, ChevronRight, Check, Trash2
+  Send, History, ChevronRight, Check, Trash2, Printer,
+  Edit2, Sparkles, DollarSign, ArrowRight
 } from 'lucide-react'
 import { 
   useQueue, 
   PatientAppointment, 
-  PrescriptionItem 
+  PrescriptionItem,
+  InstallmentPlan,
+  InstallmentMilestone,
+  getFormattedDate
 } from '../../context/QueueContext'
 import { 
   WhatsAppIcon, 
@@ -16,6 +20,8 @@ import {
   getPaymentReminderWhatsAppLink,
   cleanPhoneNumber
 } from '../../utils/whatsapp'
+import { ThemedDatePicker } from '../common/ThemedDatePicker'
+import { PrescriptionPdfModal } from './PrescriptionPdfModal'
 
 interface PatientProfileDrawerProps {
   isOpen: boolean
@@ -36,14 +42,14 @@ const COMMON_DENTAL_PROCEDURES = [
 ]
 
 const DENTAL_DRUG_PRESETS = [
-  { name: 'Amoxicillin 500mg', dosage: '500mg', defaultTiming: '1-0-1 (After Food)', defaultDays: 5 },
-  { name: 'Augmentin 625mg', dosage: '625mg', defaultTiming: '1-0-1 (After Food)', defaultDays: 5 },
-  { name: 'Ibuprofen 400mg', dosage: '400mg', defaultTiming: '1-0-1 (After Food)', defaultDays: 3 },
-  { name: 'Paracetamol 650mg', dosage: '650mg', defaultTiming: '1-1-1 (SOS Fever/Pain)', defaultDays: 3 },
-  { name: 'Ketorolac 10mg', dosage: '10mg', defaultTiming: '1-0-1 (Severe Pain)', defaultDays: 2 },
-  { name: 'Metrogyl 400mg', dosage: '400mg', defaultTiming: '1-0-1 (After Food)', defaultDays: 5 },
-  { name: 'Chlorhexidine 0.2% Rinse', dosage: '10ml', defaultTiming: 'Twice daily rinse', defaultDays: 7 },
-  { name: 'Pantoprazole 40mg', dosage: '40mg', defaultTiming: '1-0-0 (Before Food)', defaultDays: 5 },
+  { name: 'Augmentin 625mg', dosage: '625mg', timing: '1-0-1 (After Food)', days: 5 },
+  { name: 'Amoxicillin 500mg', dosage: '500mg', timing: '1-0-1 (After Food)', days: 5 },
+  { name: 'Ibuprofen 400mg', dosage: '400mg', timing: '1-0-1 (After Food)', days: 3 },
+  { name: 'Paracetamol 650mg', dosage: '650mg', timing: '1-1-1 (SOS Pain)', days: 3 },
+  { name: 'Ketorolac 10mg', dosage: '10mg', timing: '1-0-1 (Severe Pain)', days: 2 },
+  { name: 'Metrogyl 400mg', dosage: '400mg', timing: '1-0-1 (After Food)', days: 5 },
+  { name: 'Chlorhexidine 0.2% Rinse', dosage: '10ml', timing: 'Twice daily rinse', days: 7 },
+  { name: 'Pantoprazole 40mg', dosage: '40mg', timing: '1-0-0 (Before Food)', days: 5 },
 ]
 
 export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
@@ -56,50 +62,63 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
     appointments, 
     addHistoricalRecord, 
     addPrescriptionToAppointment,
-    updateAppointmentBilling 
+    updateAppointmentBilling,
+    updateInstallmentPlan,
+    recordInstallmentPayment
   } = useQueue()
 
   const [activeTab, setActiveTab] = useState<'timeline' | 'prescription' | 'billing'>('timeline')
+  
+  // Past Visit Modal & Date Picker
   const [showAddPastModal, setShowAddPastModal] = useState(false)
-
-  // Add Past Visit State
-  const [pastDate, setPastDate] = useState(() => {
-    const d = new Date()
-    d.setMonth(d.getMonth() - 1)
-    return d.toISOString().split('T')[0]
-  })
+  const [showPastDatePickerModal, setShowPastDatePickerModal] = useState(false)
+  const [pastDate, setPastDate] = useState<string>(() => getFormattedDate(-30))
   const [pastProcedure, setPastProcedure] = useState(COMMON_DENTAL_PROCEDURES[1])
   const [pastChair, setPastChair] = useState('Operatory 1')
   const [pastNotes, setPastNotes] = useState('')
   const [pastBilled, setPastBilled] = useState<string>('3500')
   const [pastPaid, setPastPaid] = useState<string>('2000')
-  const [pastMedicines, setPastMedicines] = useState<PrescriptionItem[]>([
-    { name: 'Amoxicillin 500mg', dosage: '500mg', timing: '1-0-1 (After Food)', days: 5 },
-    { name: 'Ibuprofen 400mg', dosage: '400mg', timing: '1-0-1 (After Food)', days: 3 }
-  ])
 
-  // e-Prescription Draft State
+  // e-Prescription Input State (Typeable fields as requested)
+  const [typeableDrugName, setTypeableDrugName] = useState('Augmentin 625mg')
+  const [typeableDosage, setTypeableDosage] = useState('625mg')
+  const [typeableTiming, setTypeableTiming] = useState('1-0-1 (After Food)')
+  const [typeableDays, setTypeableDays] = useState<string>('5')
   const [rxMeds, setRxMeds] = useState<PrescriptionItem[]>([
     { name: 'Augmentin 625mg', dosage: '625mg', timing: '1-0-1 (After Food)', days: 5 },
-    { name: 'Ketorolac 10mg', dosage: '10mg', timing: '1-0-1 (After Food)', days: 3 }
+    { name: 'Ketorolac 10mg', dosage: '10mg', timing: '1-0-1 (SOS Pain)', days: 2 }
   ])
   const [rxDoctorNotes, setRxDoctorNotes] = useState('Warm saline gargles 3 times daily. Avoid hard chewing on operative side.')
-  const [selectedPreset, setSelectedPreset] = useState(DENTAL_DRUG_PRESETS[0].name)
-  const [selectedTiming, setSelectedTiming] = useState('1-0-1 (After Food)')
-  const [selectedDays, setSelectedDays] = useState(5)
+  
+  // PDF Prescription Modal State
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false)
+  const [selectedRxForPdf, setSelectedRxForPdf] = useState<{
+    medicines: PrescriptionItem[]
+    notes?: string
+    date?: string
+  } | null>(null)
 
-  // Record Installment Payment State
-  const [recordPaymentAmount, setRecordPaymentAmount] = useState<string>('1000')
-  const [selectedAptForPayment, setSelectedAptForPayment] = useState<string>('')
+  // Installment Management State
+  const [showEditBillModal, setShowEditBillModal] = useState(false)
+  const [selectedAptForBillEdit, setSelectedAptForBillEdit] = useState<PatientAppointment | null>(null)
+  const [editTotalFee, setEditTotalFee] = useState<string>('12000')
+  const [editPlanType, setEditPlanType] = useState<'full' | '2_split' | '3_split' | 'custom'>('3_split')
+  const [customMilestones, setCustomMilestones] = useState<InstallmentMilestone[]>([])
 
   if (!isOpen || !patient) return null
 
-  // Find all appointments matching this patient's phone or exact name
+  // Normalize phone number to match records reliably
+  const normalizeDigits = (str: string) => str ? str.replace(/\D/g, '').slice(-10) : ''
+  const patientTargetPhone = normalizeDigits(patient.phone)
+  const patientTargetName = patient.patientName.toLowerCase().trim()
+
+  // Find all appointments matching this patient
   const patientHistory = appointments.filter(a => {
-    if (patient.phone && patient.phone !== 'Walk-in Desk') {
-      return a.phone === patient.phone || a.patientName.toLowerCase() === patient.patientName.toLowerCase()
+    const aPhoneDigits = normalizeDigits(a.phone)
+    if (patientTargetPhone && aPhoneDigits) {
+      return aPhoneDigits === patientTargetPhone || a.patientName.toLowerCase().trim() === patientTargetName
     }
-    return a.patientName.toLowerCase() === patient.patientName.toLowerCase()
+    return a.patientName.toLowerCase().trim() === patientTargetName
   }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
   // Financial aggregates
@@ -108,7 +127,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
   const balanceDue = Math.max(0, totalBilled - totalPaid)
   const paymentPercentage = totalBilled > 0 ? Math.round((totalPaid / totalBilled) * 100) : 100
 
-  // Handle saving new past record
+  // 1. Save Past Visit Record
   const handleSavePastRecord = (e: React.FormEvent) => {
     e.preventDefault()
     addHistoricalRecord({
@@ -120,62 +139,108 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
       notes: pastNotes.trim() || undefined,
       billedAmount: Number(pastBilled) || 0,
       paidAmount: Number(pastPaid) || 0,
-      medicines: pastMedicines.length > 0 ? pastMedicines : undefined
+      medicines: [
+        { name: 'Amoxicillin 500mg', dosage: '500mg', timing: '1-0-1 (After Food)', days: 5 },
+        { name: 'Ibuprofen 400mg', dosage: '400mg', timing: '1-0-1 (After Food)', days: 3 }
+      ]
     })
 
     setShowAddPastModal(false)
     setPastNotes('')
   }
 
-  // Handle adding drug to active Rx draft
+  // 2. Add Medicine to Draft with Animation
   const handleAddDrugToRx = () => {
-    const preset = DENTAL_DRUG_PRESETS.find(p => p.name === selectedPreset) || DENTAL_DRUG_PRESETS[0]
+    if (!typeableDrugName.trim()) return
+
     setRxMeds(prev => [
       ...prev,
       {
-        name: preset.name,
-        dosage: preset.dosage,
-        timing: selectedTiming,
-        days: selectedDays
+        name: typeableDrugName.trim(),
+        dosage: typeableDosage.trim() || 'Standard',
+        timing: typeableTiming.trim() || '1-0-1',
+        days: Number(typeableDays) || 3
       }
     ])
   }
 
-  // Handle attaching draft Rx to current appointment
-  const handleSaveRxToAppointment = () => {
-    addPrescriptionToAppointment(patient.id, {
-      medicines: rxMeds,
-      notes: rxDoctorNotes.trim() || undefined
-    })
-    alert('e-Prescription successfully saved to appointment record!')
+  // 3. Open Bill / Installment Setup Modal
+  const handleOpenBillModal = (apt: PatientAppointment) => {
+    setSelectedAptForBillEdit(apt)
+    const currentBilled = apt.billedAmount || 12000
+    setEditTotalFee(String(currentBilled))
+
+    if (apt.installmentPlan) {
+      setEditPlanType(apt.installmentPlan.planType)
+      setCustomMilestones(apt.installmentPlan.milestones)
+    } else {
+      // Default to 3 installments
+      setEditPlanType('3_split')
+      const p1 = Math.round(currentBilled * 0.4)
+      const p2 = Math.round(currentBilled * 0.3)
+      const p3 = currentBilled - p1 - p2
+      setCustomMilestones([
+        { installmentNumber: 1, amount: p1, status: (apt.paidAmount || 0) >= p1 ? 'paid' : 'pending', dueDate: 'Initial Sitting' },
+        { installmentNumber: 2, amount: p2, status: (apt.paidAmount || 0) >= (p1 + p2) ? 'paid' : 'pending', dueDate: 'Impression Stage' },
+        { installmentNumber: 3, amount: p3, status: (apt.paidAmount || 0) >= currentBilled ? 'paid' : 'pending', dueDate: 'Final Delivery' }
+      ])
+    }
+    setShowEditBillModal(true)
   }
 
-  // Handle Recording Installment
-  const handleRecordInstallment = (aptId: string) => {
-    const apt = patientHistory.find(a => a.id === aptId)
-    if (!apt) return
-    const currentPaid = apt.paidAmount || 0
-    const addAmt = Number(recordPaymentAmount) || 0
-    updateAppointmentBilling(aptId, apt.billedAmount || 0, currentPaid + addAmt)
-    setSelectedAptForPayment('')
-    setRecordPaymentAmount('')
+  // 4. Save Installment Plan Configuration
+  const handleSaveInstallmentPlan = () => {
+    if (!selectedAptForBillEdit) return
+    const total = Number(editTotalFee) || 0
+    let milestones: InstallmentMilestone[] = []
+
+    if (editPlanType === 'full') {
+      milestones = [
+        { installmentNumber: 1, amount: total, status: (selectedAptForBillEdit.paidAmount || 0) >= total ? 'paid' : 'pending', dueDate: 'Full Payment' }
+      ]
+    } else if (editPlanType === '2_split') {
+      const half = Math.round(total / 2)
+      milestones = [
+        { installmentNumber: 1, amount: half, status: 'paid', dueDate: 'Stage 1 (Upfront 50%)' },
+        { installmentNumber: 2, amount: total - half, status: 'pending', dueDate: 'Stage 2 (Post-Op 50%)' }
+      ]
+    } else if (editPlanType === '3_split') {
+      const p1 = Math.round(total * 0.4)
+      const p2 = Math.round(total * 0.3)
+      const p3 = total - p1 - p2
+      milestones = [
+        { installmentNumber: 1, amount: p1, status: 'paid', dueDate: 'Stage 1 (Down Payment 40%)' },
+        { installmentNumber: 2, amount: p2, status: 'pending', dueDate: 'Stage 2 (Core Preparation 30%)' },
+        { installmentNumber: 3, amount: p3, status: 'pending', dueDate: 'Stage 3 (Final Crown Fit 30%)' }
+      ]
+    } else {
+      milestones = customMilestones
+    }
+
+    updateInstallmentPlan(selectedAptForBillEdit.id, {
+      totalAmount: total,
+      planType: editPlanType,
+      milestones
+    })
+
+    setShowEditBillModal(false)
   }
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-md flex justify-end">
+    <div className="fixed inset-0 z-[100] overflow-hidden bg-black/60 backdrop-blur-md flex justify-end">
       {/* Background Click to Dismiss */}
       <div className="flex-1" onClick={onClose} />
 
-      {/* Slide-over Container */}
+      {/* Slide-over Container (Offset by top bar padding so no header overlap) */}
       <motion.div
         initial={{ x: '100%' }}
         animate={{ x: 0 }}
         exit={{ x: '100%' }}
         transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-        className={`w-full max-w-2xl h-full flex flex-col shadow-2xl relative z-10 overflow-hidden ${
+        className={`w-full max-w-2xl h-full flex flex-col shadow-2xl relative z-10 overflow-hidden pt-16 sm:pt-4 ${
           isDark 
-            ? 'bg-slate-950/95 border-l border-white/10 text-white' 
-            : 'bg-white/95 border-l border-slate-200 text-slate-900'
+            ? 'bg-slate-950/98 border-l border-white/10 text-white' 
+            : 'bg-white/98 border-l border-slate-200 text-slate-900'
         }`}
       >
         {/* Ambient Glow */}
@@ -236,7 +301,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
           <div className={`p-3.5 rounded-2xl border ${
             isDark ? 'bg-white/[0.03] border-white/5' : 'bg-slate-50 border-slate-200/60'
           }`}>
-            <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Total History</span>
+            <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Total Visits</span>
             <div className="text-xl font-extrabold font-mono-num mt-1 flex items-baseline gap-1">
               {patientHistory.length} <span className="text-xs font-normal text-slate-400">Visits</span>
             </div>
@@ -245,7 +310,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
           <div className={`p-3.5 rounded-2xl border ${
             isDark ? 'bg-white/[0.03] border-white/5' : 'bg-slate-50 border-slate-200/60'
           }`}>
-            <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Billed / Paid</span>
+            <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Total Collected</span>
             <div className="text-xl font-extrabold font-mono-num mt-1 text-emerald-400">
               ₹{totalPaid.toLocaleString('en-IN')}
             </div>
@@ -315,7 +380,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
           {/* ════ TAB 1: VISIT HISTORY TIMELINE ════ */}
           {activeTab === 'timeline' && (
             <div className="space-y-6">
-              {patientHistory.map((item, idx) => {
+              {patientHistory.map((item) => {
                 const isCurrentActive = item.id === patient.id
                 return (
                   <div key={item.id} className="relative pl-6 before:absolute before:left-2 before:top-3 before:bottom-0 before:w-0.5 before:bg-white/10 last:before:hidden">
@@ -378,10 +443,29 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                       {/* Attached Prescriptions */}
                       {item.prescription && item.prescription.medicines.length > 0 && (
                         <div className="mt-3">
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1.5 flex items-center gap-1">
-                            <Pill className="w-3 h-3 text-cyan-400" />
-                            Medicines Prescribed:
-                          </span>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
+                              <Pill className="w-3 h-3 text-cyan-400" />
+                              Medicines Prescribed:
+                            </span>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedRxForPdf({
+                                  medicines: item.prescription!.medicines,
+                                  notes: item.prescription!.notes,
+                                  date: item.date
+                                })
+                                setIsPdfModalOpen(true)
+                              }}
+                              className="text-[10px] text-cyan-400 hover:text-cyan-300 font-bold flex items-center gap-1"
+                            >
+                              <Printer className="w-3 h-3" />
+                              <span>View / Print PDF</span>
+                            </button>
+                          </div>
+                          
                           <div className="flex flex-wrap gap-1.5">
                             {item.prescription.medicines.map((m, mIdx) => (
                               <span 
@@ -399,10 +483,18 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                         </div>
                       )}
 
-                      {/* Billing Pill */}
+                      {/* Billing & Installments Pill */}
                       {item.billedAmount !== undefined && (
                         <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between text-xs">
-                          <span className="text-slate-400">Treatment Fee:</span>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenBillModal(item)}
+                            className="text-slate-400 hover:text-cyan-400 font-bold flex items-center gap-1 transition-all"
+                          >
+                            <Edit2 className="w-3 h-3 text-cyan-400" />
+                            <span>Edit Bill & Installments</span>
+                          </button>
+                          
                           <div className="flex items-center gap-2 font-mono-num font-bold">
                             <span>Billed: ₹{item.billedAmount}</span>
                             <span className="text-emerald-400">Paid: ₹{item.paidAmount || 0}</span>
@@ -419,7 +511,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
           {/* ════ TAB 2: DIGITAL PRESCRIPTIONS (e-Rx) ════ */}
           {activeTab === 'prescription' && (
             <div className="space-y-6">
-              {/* Rx Generator Box */}
+              {/* Typeable Rx Generator Box */}
               <div className={`p-5 rounded-2xl border ${
                 isDark ? 'bg-white/[0.03] border-white/10' : 'bg-slate-50 border-slate-200'
               }`}>
@@ -431,124 +523,174 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                   <span className="text-[10px] text-slate-400 font-mono-num">Dr. Alex Morgan (BDS, MDS)</span>
                 </div>
 
-                {/* Preset Drug Selector */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
-                  <div className="sm:col-span-2">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                      Dental Medicine
-                    </label>
-                    <select
-                      value={selectedPreset}
-                      onChange={(e) => setSelectedPreset(e.target.value)}
-                      className={`w-full px-3 py-2 rounded-xl text-xs outline-none ${
-                        isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200 text-slate-900'
-                      }`}
-                    >
-                      {DENTAL_DRUG_PRESETS.map(d => (
-                        <option key={d.name} value={d.name} className="bg-slate-900 text-white">
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                      Days
-                    </label>
-                    <div className="flex items-center gap-1">
-                      {[3, 5, 7].map(d => (
-                        <button
-                          key={d}
-                          type="button"
-                          onClick={() => setSelectedDays(d)}
-                          className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                            selectedDays === d 
-                              ? 'bg-cyan-500 text-slate-950' 
-                              : isDark ? 'bg-white/5 text-slate-400' : 'bg-slate-200 text-slate-700'
-                          }`}
-                        >
-                          {d}d
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Timing Selector */}
-                <div className="mb-4">
+                {/* 1. Typeable Medicine Name Input */}
+                <div className="mb-3">
                   <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                    Dosage Schedule
+                    Medicine / Drug Name (Type in box)
                   </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      '1-0-1 (After Food)',
-                      '1-1-1 (After Food)',
-                      '1-0-0 (Morning)',
-                      '0-0-1 (Bedtime)',
-                      '1-0-1 (SOS Pain)'
-                    ].map(timing => (
+                  <input
+                    type="text"
+                    value={typeableDrugName}
+                    onChange={(e) => setTypeableDrugName(e.target.value)}
+                    placeholder="e.g. Augmentin 625mg or Amoxicillin"
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs outline-none font-medium ${
+                      isDark 
+                        ? 'bg-black/40 border border-white/10 text-white focus:border-cyan-400' 
+                        : 'bg-white border border-slate-200 text-slate-900 focus:border-cyan-400'
+                    }`}
+                  />
+                  {/* Quick Preset Autocomplete Chips */}
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {DENTAL_DRUG_PRESETS.slice(0, 5).map(p => (
                       <button
-                        key={timing}
+                        key={p.name}
                         type="button"
-                        onClick={() => setSelectedTiming(timing)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-                          selectedTiming === timing 
-                            ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-400/50' 
-                            : isDark ? 'bg-white/5 text-slate-400 border border-transparent' : 'bg-slate-100 text-slate-600 border border-transparent'
+                        onClick={() => {
+                          setTypeableDrugName(p.name)
+                          setTypeableDosage(p.dosage)
+                          setTypeableTiming(p.timing)
+                          setTypeableDays(String(p.days))
+                        }}
+                        className={`text-[10px] px-2 py-0.5 rounded-md border transition-all ${
+                          typeableDrugName === p.name
+                            ? 'bg-cyan-500/20 text-cyan-400 border-cyan-400/40'
+                            : isDark ? 'bg-white/5 border-white/5 text-slate-400 hover:text-white' : 'bg-slate-100 border-slate-200 text-slate-600'
                         }`}
                       >
-                        {timing}
+                        + {p.name}
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <button
+                {/* 2. Typeable Dosage, Schedule & Days in responsive grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                      Dosage / Strength
+                    </label>
+                    <input
+                      type="text"
+                      value={typeableDosage}
+                      onChange={(e) => setTypeableDosage(e.target.value)}
+                      placeholder="e.g. 500mg, 10ml, 650mg"
+                      className={`w-full px-3 py-2 rounded-xl text-xs outline-none ${
+                        isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                      Schedule / Timing
+                    </label>
+                    <input
+                      type="text"
+                      value={typeableTiming}
+                      onChange={(e) => setTypeableTiming(e.target.value)}
+                      placeholder="e.g. 1-0-1 (After Food)"
+                      className={`w-full px-3 py-2 rounded-xl text-xs outline-none ${
+                        isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                      Course Duration (Days)
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min="1"
+                        max="30"
+                        value={typeableDays}
+                        onChange={(e) => setTypeableDays(e.target.value)}
+                        className={`w-16 px-3 py-2 rounded-xl text-xs outline-none font-mono-num ${
+                          isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
+                        }`}
+                      />
+                      <div className="flex items-center gap-1 flex-1">
+                        {['3', '5', '7'].map(d => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => setTypeableDays(d)}
+                            className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${
+                              typeableDays === d 
+                                ? 'bg-cyan-500 text-slate-950 shadow-xs' 
+                                : isDark ? 'bg-white/5 text-slate-400 hover:text-white' : 'bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            {d}d
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. "+ Add Medicine" Animated Button */}
+                <motion.button
                   type="button"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={handleAddDrugToRx}
-                  className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs"
+                  className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-[0_4px_15px_rgba(6,182,212,0.35)] cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add Medicine to Prescription</span>
-                </button>
+                  <span>+ Add Medicine to Prescription</span>
+                </motion.button>
               </div>
 
-              {/* Active Draft List */}
+              {/* 4. Active Draft List (Enters with Framer Motion Animation) */}
               <div>
                 <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                  Medicines in Current Prescription ({rxMeds.length})
+                  Medicines in Prescription ({rxMeds.length})
                 </h4>
 
                 {rxMeds.length === 0 ? (
                   <div className="p-6 text-center text-xs text-slate-500 border border-dashed rounded-2xl border-white/10">
-                    No medications added yet. Choose from presets above.
+                    No medications added yet. Type medication above to add.
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {rxMeds.map((med, idx) => (
-                      <div 
-                        key={idx}
-                        className={`p-3 rounded-xl border flex items-center justify-between ${
-                          isDark ? 'bg-white/[0.02] border-white/10' : 'bg-slate-50 border-slate-200'
-                        }`}
-                      >
-                        <div>
-                          <div className="font-bold text-xs">{idx + 1}. {med.name}</div>
-                          <div className="text-[11px] text-slate-400 mt-0.5">
-                            {med.timing} • {med.days} Days Course
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => setRxMeds(prev => prev.filter((_, i) => i !== idx))}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 transition-all"
+                    <AnimatePresence>
+                      {rxMeds.map((med, idx) => (
+                        <motion.div 
+                          key={`${med.name}-${idx}`}
+                          initial={{ opacity: 0, y: -12, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.94 }}
+                          transition={{ type: 'spring', damping: 22, stiffness: 350 }}
+                          className={`p-3.5 rounded-xl border flex items-center justify-between ${
+                            isDark ? 'bg-white/[0.02] border-white/10' : 'bg-slate-50 border-slate-200'
+                          }`}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
+                          <div>
+                            <div className="font-bold text-xs flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-md bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-[10px] font-mono-num font-bold">
+                                {idx + 1}
+                              </span>
+                              <span>{med.name}</span>
+                              <span className="text-[10px] text-slate-400 font-mono-num">({med.dosage})</span>
+                            </div>
+                            <div className="text-[11px] text-slate-400 mt-1 pl-7">
+                              {med.timing} • <strong className="text-cyan-400">{med.days} Days Course</strong>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setRxMeds(prev => prev.filter((_, i) => i !== idx))}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-all"
+                            title="Remove drug"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
                   </div>
                 )}
               </div>
@@ -556,7 +698,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
               {/* Doctor's Advice Box */}
               <div>
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                  Doctor's Clinical Advice / Instructions
+                  Doctor's Clinical Advice & Diet
                 </label>
                 <textarea
                   rows={2}
@@ -569,18 +711,40 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                 />
               </div>
 
-              {/* Actions: Save & Send WhatsApp */}
-              <div className="flex items-center gap-3 pt-2">
+              {/* Actions: Save, Print PDF & Send WhatsApp */}
+              <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={handleSaveRxToAppointment}
-                  className={`flex-1 py-3 rounded-2xl font-bold text-xs border transition-all ${
+                  onClick={() => {
+                    addPrescriptionToAppointment(patient.id, {
+                      medicines: rxMeds,
+                      notes: rxDoctorNotes.trim() || undefined
+                    })
+                    alert('e-Prescription saved to patient record!')
+                  }}
+                  className={`w-full sm:flex-1 py-3 rounded-2xl font-bold text-xs border transition-all ${
                     isDark 
                       ? 'bg-white/10 hover:bg-white/15 text-white border-white/10' 
                       : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
                   }`}
                 >
-                  Save to Patient Record
+                  Save to Record
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedRxForPdf({
+                      medicines: rxMeds,
+                      notes: rxDoctorNotes,
+                      date: new Date().toISOString().split('T')[0]
+                    })
+                    setIsPdfModalOpen(true)
+                  }}
+                  className="w-full sm:flex-1 py-3 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-400 border border-cyan-500/30 font-bold text-xs flex items-center justify-center gap-2 transition-all"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Print / Save PDF</span>
                 </button>
 
                 <button
@@ -594,7 +758,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                     })
                     window.open(url, '_blank')
                   }}
-                  className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(16,185,129,0.3)] transition-all"
+                  className="w-full sm:flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(16,185,129,0.3)] transition-all"
                 >
                   <WhatsAppIcon className="w-4 h-4" />
                   <span>Send via WhatsApp</span>
@@ -637,7 +801,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                   <div className="mt-4 pt-4 border-t border-white/5 flex items-center justify-between">
                     <div className="text-xs">
                       <span className="text-amber-400 font-bold block">Pending Due: ₹{balanceDue}</span>
-                      <span className="text-[11px] text-slate-400">Send reminder with clinic UPI</span>
+                      <span className="text-[11px] text-slate-400">Send WhatsApp reminder with clinic UPI</span>
                     </div>
 
                     <button
@@ -652,27 +816,27 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                         })
                         window.open(url, '_blank')
                       }}
-                      className="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-bold text-xs flex items-center gap-1.5 transition-all"
+                      className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-bold text-xs flex items-center gap-1.5 transition-all"
                     >
                       <WhatsAppIcon className="w-3.5 h-3.5" />
-                      <span>Send Reminder</span>
+                      <span>Send Payment Reminder</span>
                     </button>
                   </div>
                 )}
               </div>
 
-              {/* Ledger Table per Visit */}
+              {/* Ledger Breakdown per Visit with Installment Setup */}
               <div>
                 <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
-                  Procedure Ledger Breakdown
+                  Procedure Ledger & Installment Plans
                 </h4>
 
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {patientHistory.map((item) => {
                     const itemBilled = item.billedAmount || 0
                     const itemPaid = item.paidAmount || 0
                     const itemDue = Math.max(0, itemBilled - itemPaid)
-                    const isSelected = selectedAptForPayment === item.id
+                    const hasPlan = item.installmentPlan && item.installmentPlan.milestones.length > 0
 
                     return (
                       <div 
@@ -681,7 +845,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                           isDark ? 'bg-white/[0.02] border-white/5' : 'bg-slate-50 border-slate-200'
                         }`}
                       >
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-start justify-between">
                           <div>
                             <div className="font-bold text-xs">{item.concernTitle}</div>
                             <div className="text-[11px] text-slate-400 font-mono-num mt-0.5">
@@ -690,56 +854,88 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                           </div>
 
                           <div className="text-right font-mono-num">
-                            <div className="font-bold text-xs">₹{itemBilled}</div>
-                            <div className={`text-[11px] ${itemDue > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
-                              {itemDue > 0 ? `Due: ₹${itemDue}` : 'Paid in full'}
+                            <div className="font-bold text-xs">₹{itemBilled.toLocaleString('en-IN')}</div>
+                            <div className={`text-[11px] ${itemDue > 0 ? 'text-amber-400 font-semibold' : 'text-emerald-400 font-semibold'}`}>
+                              {itemDue > 0 ? `Due: ₹${itemDue.toLocaleString('en-IN')}` : 'Paid in Full'}
                             </div>
                           </div>
                         </div>
 
-                        {/* Record Payment Option */}
-                        {itemDue > 0 && (
-                          <div className="mt-3 pt-3 border-t border-white/5">
-                            {isSelected ? (
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="number"
-                                  value={recordPaymentAmount}
-                                  onChange={(e) => setRecordPaymentAmount(e.target.value)}
-                                  className={`w-32 px-3 py-1.5 rounded-xl text-xs outline-none font-mono-num ${
-                                    isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
+                        {/* Installment Milestone Schedule */}
+                        {hasPlan && (
+                          <div className="mt-3 pt-3 border-t border-white/5 space-y-2">
+                            <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                              Installment Plan Milestones ({item.installmentPlan!.milestones.length} Stages):
+                            </span>
+                            
+                            <div className="space-y-1.5">
+                              {item.installmentPlan!.milestones.map((m) => (
+                                <div 
+                                  key={m.installmentNumber}
+                                  className={`p-2.5 rounded-xl border flex items-center justify-between text-xs font-mono-num ${
+                                    m.status === 'paid'
+                                      ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                                      : 'bg-white/[0.02] border-white/5 text-slate-300'
                                   }`}
-                                  placeholder="Amount (₹)"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => handleRecordInstallment(item.id)}
-                                  className="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs"
                                 >
-                                  Record
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedAptForPayment('')}
-                                  className="px-2 py-1.5 text-xs text-slate-400 hover:text-white"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedAptForPayment(item.id)
-                                  setRecordPaymentAmount(String(itemDue))
-                                }}
-                                className="text-xs font-bold text-cyan-400 hover:underline flex items-center gap-1"
-                              >
-                                <span>+ Record Installment / Payment</span>
-                              </button>
-                            )}
+                                  <div className="flex items-center gap-2">
+                                    <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                                      m.status === 'paid' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+                                    }`}>
+                                      {m.status === 'paid' ? '✓' : m.installmentNumber}
+                                    </span>
+                                    <div>
+                                      <span className="font-bold font-sans">Installment #{m.installmentNumber}</span>
+                                      <span className="text-[10px] text-slate-400 font-sans block">{m.dueDate}</span>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-3">
+                                    <strong>₹{m.amount.toLocaleString('en-IN')}</strong>
+                                    {m.status === 'paid' ? (
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                        Paid
+                                      </span>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => recordInstallmentPayment(item.id, m.installmentNumber)}
+                                        className="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[10px] transition-all shadow-xs"
+                                      >
+                                        Mark Paid
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         )}
+
+                        {/* Setup / Edit Plan Action */}
+                        <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenBillModal(item)}
+                            className="text-xs font-bold text-cyan-400 hover:underline flex items-center gap-1"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                            <span>{hasPlan ? 'Modify Installment Plan & Bill' : '+ Setup Installment Plan & Bill'}</span>
+                          </button>
+
+                          {itemDue > 0 && !hasPlan && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const addAmt = Math.min(itemDue, 1000)
+                                updateAppointmentBilling(item.id, itemBilled, itemPaid + addAmt)
+                              }}
+                              className="text-xs font-bold text-emerald-400 hover:underline"
+                            >
+                              + Quick Record ₹1,000 Paid
+                            </button>
+                          )}
+                        </div>
                       </div>
                     )
                   })}
@@ -750,10 +946,10 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
 
         </div>
 
-        {/* ── 5. Add Past Visit Modal ── */}
+        {/* ── 5. Add Past Visit Modal (Uses ThemedDatePicker) ── */}
         <AnimatePresence>
           {showAddPastModal && (
-            <div className="fixed inset-0 z-60 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -781,16 +977,18 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
                         Visit Date
                       </label>
-                      <input
-                        type="date"
-                        required
-                        value={pastDate}
-                        onChange={(e) => setPastDate(e.target.value)}
-                        className={`w-full px-3 py-2 rounded-xl text-xs outline-none ${
+                      <button
+                        type="button"
+                        onClick={() => setShowPastDatePickerModal(true)}
+                        className={`w-full px-3.5 py-2.5 rounded-xl text-xs outline-none text-left flex items-center justify-between ${
                           isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
                         }`}
-                      />
+                      >
+                        <span className="font-mono-num">{pastDate}</span>
+                        <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+                      </button>
                     </div>
+
                     <div>
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
                         Operatory
@@ -798,7 +996,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                       <select
                         value={pastChair}
                         onChange={(e) => setPastChair(e.target.value)}
-                        className={`w-full px-3 py-2 rounded-xl text-xs outline-none ${
+                        className={`w-full px-3 py-2.5 rounded-xl text-xs outline-none ${
                           isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
                         }`}
                       >
@@ -816,7 +1014,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                     <select
                       value={pastProcedure}
                       onChange={(e) => setPastProcedure(e.target.value)}
-                      className={`w-full px-3 py-2 rounded-xl text-xs outline-none ${
+                      className={`w-full px-3 py-2.5 rounded-xl text-xs outline-none ${
                         isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
                       }`}
                     >
@@ -850,7 +1048,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                         type="number"
                         value={pastBilled}
                         onChange={(e) => setPastBilled(e.target.value)}
-                        className={`w-full px-3 py-2 rounded-xl text-xs outline-none font-mono-num ${
+                        className={`w-full px-3 py-2.5 rounded-xl text-xs outline-none font-mono-num ${
                           isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
                         }`}
                       />
@@ -863,7 +1061,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                         type="number"
                         value={pastPaid}
                         onChange={(e) => setPastPaid(e.target.value)}
-                        className={`w-full px-3 py-2 rounded-xl text-xs outline-none font-mono-num ${
+                        className={`w-full px-3 py-2.5 rounded-xl text-xs outline-none font-mono-num ${
                           isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
                         }`}
                       />
@@ -886,6 +1084,166 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                     </button>
                   </div>
                 </form>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* ── 6. Themed Date Picker for Past Visit (No white popup!) ── */}
+        <ThemedDatePicker
+          isOpen={showPastDatePickerModal}
+          onClose={() => setShowPastDatePickerModal(false)}
+          selectedDate={pastDate}
+          onSelectDate={(newDate) => {
+            setPastDate(newDate)
+            setShowPastDatePickerModal(false)
+          }}
+          isDark={isDark}
+          title="Select Past Visit Date"
+          subtitle="Choose the historical date for this visit"
+        />
+
+        {/* ── 7. PDF Letterhead Prescription Modal ── */}
+        {selectedRxForPdf && (
+          <PrescriptionPdfModal
+            isOpen={isPdfModalOpen}
+            onClose={() => setIsPdfModalOpen(false)}
+            patient={patient}
+            medicines={selectedRxForPdf.medicines}
+            notes={selectedRxForPdf.notes}
+            date={selectedRxForPdf.date}
+          />
+        )}
+
+        {/* ── 8. Edit Bill & Setup Installment Plan Modal ── */}
+        <AnimatePresence>
+          {showEditBillModal && selectedAptForBillEdit && (
+            <div className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className={`w-full max-w-md p-6 rounded-3xl border shadow-2xl relative ${
+                  isDark ? 'bg-slate-950 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 className="text-base font-extrabold">Setup Treatment Bill & Plan</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Configure fees & installments for {selectedAptForBillEdit.concernTitle}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setShowEditBillModal(false)}
+                    className="p-2 rounded-xl text-slate-400 hover:text-white"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                      Total Treatment Fee (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={editTotalFee}
+                      onChange={(e) => setEditTotalFee(e.target.value)}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-bold font-mono-num outline-none ${
+                        isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+                      Installment Structure
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        { id: 'full', label: '1x Full', desc: '100% upfront' },
+                        { id: '2_split', label: '2 Splits', desc: '50% / 50%' },
+                        { id: '3_split', label: '3 Splits', desc: '40% / 30% / 30%' }
+                      ].map(p => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setEditPlanType(p.id as any)}
+                          className={`p-2.5 rounded-xl border text-left transition-all ${
+                            editPlanType === p.id 
+                              ? 'bg-cyan-500/20 border-cyan-400 text-cyan-400' 
+                              : isDark ? 'bg-white/5 border-white/5 text-slate-400' : 'bg-slate-100 border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          <strong className="block text-xs">{p.label}</strong>
+                          <span className="text-[10px] opacity-75">{p.desc}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Calculated Preview */}
+                  <div className={`p-3.5 rounded-2xl border text-xs space-y-1.5 font-mono-num ${
+                    isDark ? 'bg-white/[0.02] border-white/5' : 'bg-slate-50 border-slate-200'
+                  }`}>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-sans">
+                      Scheduled Milestones Preview:
+                    </span>
+                    {editPlanType === 'full' && (
+                      <div className="flex justify-between">
+                        <span>Milestone 1 (Full):</span>
+                        <strong>₹{Number(editTotalFee).toLocaleString('en-IN')}</strong>
+                      </div>
+                    )}
+                    {editPlanType === '2_split' && (
+                      <>
+                        <div className="flex justify-between">
+                          <span>Stage 1 (50% Upfront):</span>
+                          <strong>₹{Math.round(Number(editTotalFee) / 2).toLocaleString('en-IN')}</strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Stage 2 (50% Post-Op):</span>
+                          <strong>₹{(Number(editTotalFee) - Math.round(Number(editTotalFee) / 2)).toLocaleString('en-IN')}</strong>
+                        </div>
+                      </>
+                    )}
+                    {editPlanType === '3_split' && (
+                      <>
+                        <div className="flex justify-between">
+                          <span>Stage 1 (40% Down):</span>
+                          <strong>₹{Math.round(Number(editTotalFee) * 0.4).toLocaleString('en-IN')}</strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Stage 2 (30% Prep):</span>
+                          <strong>₹{Math.round(Number(editTotalFee) * 0.3).toLocaleString('en-IN')}</strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Stage 3 (30% Delivery):</span>
+                          <strong>₹{(Number(editTotalFee) - Math.round(Number(editTotalFee) * 0.4) - Math.round(Number(editTotalFee) * 0.3)).toLocaleString('en-IN')}</strong>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-3 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowEditBillModal(false)}
+                      className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveInstallmentPlan}
+                      className="px-5 py-2.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-md"
+                    >
+                      Save Plan & Schedule
+                    </button>
+                  </div>
+                </div>
               </motion.div>
             </div>
           )}

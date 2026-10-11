@@ -4,6 +4,7 @@ import { DemoNavbar } from './components/DemoNavbar'
 import { PatientMobileView } from './components/views/PatientMobileView'
 import { ReceptionDashboardView } from './components/views/ReceptionDashboardView'
 import { WaitingRoomTvView } from './components/views/WaitingRoomTvView'
+import { PatientRecordsView } from './components/views/PatientRecordsView'
 
 const MainApp: React.FC = () => {
   const { activeView, isDark } = useQueue()
@@ -20,6 +21,7 @@ const MainApp: React.FC = () => {
         {activeView === 'patient' && <PatientMobileView />}
         {activeView === 'reception' && <ReceptionDashboardView />}
         {activeView === 'tv' && <WaitingRoomTvView />}
+        {activeView === 'records' && <PatientRecordsView />}
       </main>
     </div>
   )

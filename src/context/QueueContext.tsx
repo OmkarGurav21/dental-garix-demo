@@ -23,6 +23,20 @@ export interface PatientPrescription {
   doctorName?: string
 }
 
+export interface InstallmentMilestone {
+  installmentNumber: number
+  amount: number
+  dueDate?: string
+  status: 'paid' | 'pending'
+  paidAt?: string
+}
+
+export interface InstallmentPlan {
+  totalAmount: number
+  planType: 'full' | '2_split' | '3_split' | 'custom'
+  milestones: InstallmentMilestone[]
+}
+
 export interface PatientAppointment {
   id: string
   tokenNumber: number
@@ -41,6 +55,7 @@ export interface PatientAppointment {
   prescription?: PatientPrescription
   billedAmount?: number
   paidAmount?: number
+  installmentPlan?: InstallmentPlan
   isHistorical?: boolean
 }
 
@@ -61,8 +76,8 @@ interface QueueContextType {
   clinic: ClinicConfig
   isDark: boolean
   toggleTheme: () => void
-  activeView: 'patient' | 'reception' | 'tv'
-  setActiveView: (view: 'patient' | 'reception' | 'tv') => void
+  activeView: 'patient' | 'reception' | 'tv' | 'records'
+  setActiveView: (view: 'patient' | 'reception' | 'tv' | 'records') => void
   patientUser: PatientUser | null
   loginPatient: (name: string, phone: string) => void
   logoutPatient: () => void
@@ -116,6 +131,14 @@ interface QueueContextType {
     appointmentId: string,
     billedAmount: number,
     paidAmount: number
+  ) => void
+  updateInstallmentPlan: (
+    appointmentId: string,
+    plan: InstallmentPlan
+  ) => void
+  recordInstallmentPayment: (
+    appointmentId: string,
+    installmentNumber: number
   ) => void
 }
 
@@ -372,7 +395,7 @@ const initialAppointments: PatientAppointment[] = [
 export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [clinic] = useState<ClinicConfig>(getClinicConfig())
   const [isDark, setIsDark] = useState<boolean>(true)
-  const [activeView, setActiveView] = useState<'patient' | 'reception' | 'tv'>('patient')
+  const [activeView, setActiveView] = useState<'patient' | 'reception' | 'tv' | 'records'>('patient')
   const activeViewRef = React.useRef(activeView)
   React.useEffect(() => { activeViewRef.current = activeView }, [activeView])
   
@@ -844,6 +867,62 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }))
   }
 
+  const updateInstallmentPlan = (
+    appointmentId: string,
+    plan: InstallmentPlan
+  ) => {
+    setAppointments(prev => prev.map(a => {
+      if (a.id === appointmentId) {
+        // Calculate new paid amount based on paid milestones
+        const paidTotal = plan.milestones
+          .filter(m => m.status === 'paid')
+          .reduce((sum, m) => sum + m.amount, 0)
+
+        return {
+          ...a,
+          billedAmount: plan.totalAmount,
+          paidAmount: paidTotal,
+          installmentPlan: plan
+        }
+      }
+      return a
+    }))
+  }
+
+  const recordInstallmentPayment = (
+    appointmentId: string,
+    installmentNumber: number
+  ) => {
+    setAppointments(prev => prev.map(a => {
+      if (a.id === appointmentId && a.installmentPlan) {
+        const updatedMilestones = a.installmentPlan.milestones.map(m => {
+          if (m.installmentNumber === installmentNumber) {
+            return {
+              ...m,
+              status: 'paid' as const,
+              paidAt: new Date().toISOString().split('T')[0]
+            }
+          }
+          return m
+        })
+
+        const paidTotal = updatedMilestones
+          .filter(m => m.status === 'paid')
+          .reduce((sum, m) => sum + m.amount, 0)
+
+        return {
+          ...a,
+          paidAmount: paidTotal,
+          installmentPlan: {
+            ...a.installmentPlan,
+            milestones: updatedMilestones
+          }
+        }
+      }
+      return a
+    }))
+  }
+
   return (
     <QueueContext.Provider
       value={{
@@ -874,6 +953,8 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         addHistoricalRecord,
         addPrescriptionToAppointment,
         updateAppointmentBilling,
+        updateInstallmentPlan,
+        recordInstallmentPayment,
       }}
     >
       {children}

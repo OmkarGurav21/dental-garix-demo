@@ -1,6 +1,6 @@
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Smartphone, Monitor, Tv, Moon, Sun, UserCheck, Shield } from 'lucide-react'
+import { Smartphone, Monitor, Tv, Moon, Sun, UserCheck, Shield, History } from 'lucide-react'
 import { useQueue } from '../context/QueueContext'
 
 export const DemoNavbar: React.FC = () => {
@@ -79,6 +79,25 @@ export const DemoNavbar: React.FC = () => {
             )}
             <Tv className="w-3.5 h-3.5 relative z-10" />
             <span className="relative z-10 hidden md:inline">Waiting Room TV</span>
+          </button>
+
+          <button
+            onClick={() => setActiveView('records')}
+            className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+              activeView === 'records'
+                ? isDark ? 'text-white' : 'text-slate-900'
+                : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            {activeView === 'records' && (
+              <motion.div
+                layoutId="activePill"
+                className={`absolute inset-0 rounded-full ${isDark ? 'bg-cyan-500/20 border border-cyan-400/30' : 'bg-white shadow-xs border border-slate-200'}`}
+                transition={{ type: 'spring', duration: 0.5 }}
+              />
+            )}
+            <History className="w-3.5 h-3.5 relative z-10 text-cyan-400" />
+            <span className="relative z-10 hidden md:inline">Patient Records</span>
           </button>
         </div>
 
