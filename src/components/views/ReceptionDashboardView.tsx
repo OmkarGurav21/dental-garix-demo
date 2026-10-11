@@ -9,6 +9,7 @@ import {
 import { useQueue, PatientAppointment, getFormattedDate, getAvailableTimeSlots } from '../../context/QueueContext'
 import { ThemedDatePicker } from '../common/ThemedDatePicker'
 import { ThemedDropdown } from '../common/ThemedDropdown'
+import { PatientProfileDrawer } from './PatientProfileDrawer'
 import { 
   getPatientTokenWhatsAppLink, 
   getCallChairWhatsAppLink, 
@@ -36,6 +37,9 @@ export const ReceptionDashboardView: React.FC = () => {
   const [showWalkInDatePickerModal, setShowWalkInDatePickerModal] = useState(false)
   const [selectedConcernId, setSelectedConcernId] = useState(clinic.concerns[0].id)
   const [showDatePickerModal, setShowDatePickerModal] = useState(false)
+
+  // Patient Profile Drawer State
+  const [selectedPatientForDrawer, setSelectedPatientForDrawer] = useState<PatientAppointment | null>(null)
 
   // Fail-Safe Confirmation Modal State
   const [pendingAction, setPendingAction] = useState<PendingActionModal | null>(null)
@@ -465,9 +469,19 @@ export const ReceptionDashboardView: React.FC = () => {
 
                   {/* 2. Patient Info */}
                   <div className="xl:col-span-2">
-                    <div className={`font-extrabold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      {item.patientName}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPatientForDrawer(item)}
+                      className={`text-left font-extrabold text-sm group flex items-center gap-1.5 transition-all cursor-pointer ${
+                        isDark ? 'text-white hover:text-cyan-400' : 'text-slate-900 hover:text-cyan-600'
+                      }`}
+                      title="Click to view patient profile, longitudinal history, e-prescriptions & billing ledger"
+                    >
+                      <span className="group-hover:underline underline-offset-2">{item.patientName}</span>
+                      <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-bold group-hover:bg-cyan-500 group-hover:text-slate-950 transition-all">
+                        History
+                      </span>
+                    </button>
                     <div className="flex items-center gap-2 mt-0.5">
                       <span className={`text-[11px] font-mono-num ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                         {item.phone}
@@ -950,6 +964,17 @@ export const ReceptionDashboardView: React.FC = () => {
         title="Reschedule Date"
         subtitle="Select a new date for this appointment"
       />
+
+      {/* Patient Profile & Longitudinal History Slide-over Drawer */}
+      <AnimatePresence>
+        {selectedPatientForDrawer && (
+          <PatientProfileDrawer
+            isOpen={!!selectedPatientForDrawer}
+            onClose={() => setSelectedPatientForDrawer(null)}
+            patient={selectedPatientForDrawer}
+          />
+        )}
+      </AnimatePresence>
 
     </div>
   )

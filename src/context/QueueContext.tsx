@@ -9,6 +9,20 @@ export interface PatientUser {
   isLoggedIn: boolean
 }
 
+export interface PrescriptionItem {
+  name: string
+  dosage: string // e.g. "500mg" or "10ml"
+  timing: string // e.g. "1-0-1 (After Food)"
+  days: number
+}
+
+export interface PatientPrescription {
+  medicines: PrescriptionItem[]
+  notes?: string
+  issuedAt?: string
+  doctorName?: string
+}
+
 export interface PatientAppointment {
   id: string
   tokenNumber: number
@@ -22,6 +36,12 @@ export interface PatientAppointment {
   status: 'confirmed' | 'waiting' | 'in_chair' | 'completed' | 'cancelled'
   createdAt: string
   estimatedWaitMinutes: number
+  // Clinical & Historical Ledger Fields
+  notes?: string
+  prescription?: PatientPrescription
+  billedAmount?: number
+  paidAmount?: number
+  isHistorical?: boolean
 }
 
 const sendBrowserNotification = (title: string, body: string) => {
@@ -74,6 +94,29 @@ interface QueueContextType {
     isChairReady: boolean
   }
   updateAppointmentDetails: (id: string, updates: Partial<PatientAppointment>) => void
+  addHistoricalRecord: (record: {
+    patientName: string
+    phone: string
+    date: string
+    concernTitle: string
+    chair?: string
+    notes?: string
+    billedAmount?: number
+    paidAmount?: number
+    medicines?: PrescriptionItem[]
+  }) => void
+  addPrescriptionToAppointment: (
+    appointmentId: string,
+    prescription: {
+      medicines: PrescriptionItem[]
+      notes?: string
+    }
+  ) => void
+  updateAppointmentBilling: (
+    appointmentId: string,
+    billedAmount: number,
+    paidAmount: number
+  ) => void
 }
 
 const QueueContext = createContext<QueueContextType | undefined>(undefined)
@@ -121,6 +164,78 @@ const YESTERDAY = getFormattedDate(-1)
 const TOMORROW = getFormattedDate(1)
 
 const initialAppointments: PatientAppointment[] = [
+  // ── Longitudinal Past History (For Patient Profile & History Demos) ──
+  {
+    id: 'hist-rohan-1',
+    tokenNumber: 0,
+    patientName: 'Rohan Deshmukh',
+    phone: '+91 98220 14589',
+    concernId: 'toothache',
+    concernTitle: 'Root Canal Treatment (Sitting 1)',
+    chair: 'Operatory 1',
+    date: getFormattedDate(-75),
+    timeSlot: '11:00 AM',
+    status: 'completed',
+    createdAt: '10:50 AM',
+    estimatedWaitMinutes: 0,
+    isHistorical: true,
+    notes: 'Deep caries in lower left molar (tooth 36). Pulp exposure. Extirpated necrotic tissue, irrigated with NaOCl, temporary Cavit seal placed.',
+    billedAmount: 4500,
+    paidAmount: 2500,
+    prescription: {
+      medicines: [
+        { name: 'Amoxicillin 500mg', dosage: '500mg', timing: '1-0-1 (After Food)', days: 5 },
+        { name: 'Ibuprofen 400mg', dosage: '400mg', timing: '1-0-1 (SOS Pain)', days: 3 },
+      ],
+      notes: 'Take medicines after meals. Avoid chewing hard items on left quadrant.',
+      issuedAt: getFormattedDate(-75),
+      doctorName: 'Dr. Alex Morgan',
+    }
+  },
+  {
+    id: 'hist-rohan-2',
+    tokenNumber: 0,
+    patientName: 'Rohan Deshmukh',
+    phone: '+91 98220 14589',
+    concernId: 'toothache',
+    concernTitle: 'Crown Prep & Digital Intraoral Scan',
+    chair: 'Operatory 1',
+    date: getFormattedDate(-40),
+    timeSlot: '04:00 PM',
+    status: 'completed',
+    createdAt: '03:45 PM',
+    estimatedWaitMinutes: 0,
+    isHistorical: true,
+    notes: 'Obturation successful. Tooth #36 prepared for monolithic Zirconia crown. Digital 3D CAD/CAM scan sent to lab. Shade: A2.',
+    billedAmount: 6000,
+    paidAmount: 6000,
+    prescription: {
+      medicines: [
+        { name: 'Chlorhexidine 0.2% Rinse', dosage: '10ml', timing: 'Twice daily', days: 7 }
+      ],
+      notes: 'Gentle warm saline rinses starting tomorrow morning.',
+      issuedAt: getFormattedDate(-40),
+      doctorName: 'Dr. Alex Morgan',
+    }
+  },
+  {
+    id: 'hist-pooja-1',
+    tokenNumber: 0,
+    patientName: 'Pooja Kulkarni',
+    phone: '+91 94230 77120',
+    concernId: 'cleaning',
+    concernTitle: 'Full Mouth Ultrasonic Scaling & Polishing',
+    chair: 'Operatory 2 (Aesthetic)',
+    date: getFormattedDate(-90),
+    timeSlot: '02:30 PM',
+    status: 'completed',
+    createdAt: '02:15 PM',
+    estimatedWaitMinutes: 0,
+    isHistorical: true,
+    notes: 'Grade II calculus present on lingual surfaces of lower anteriors. Thorough subgingival scaling & air-polishing completed. Enamel smooth.',
+    billedAmount: 2200,
+    paidAmount: 2200,
+  },
   // ── Yesterday (Completed records for past history audit) ──
   {
     id: 'apt-y1',
@@ -270,13 +385,13 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   })
 
   const [appointments, setAppointments] = useState<PatientAppointment[]>(() => {
-    const saved = localStorage.getItem('garix_dental_queue_v3')
+    const saved = localStorage.getItem('garix_dental_queue_v4')
     return saved ? JSON.parse(saved) : initialAppointments
   })
   const [currentToken, setCurrentToken] = useState<number>(12)
 
   useEffect(() => {
-    localStorage.setItem('garix_dental_queue_v3', JSON.stringify(appointments))
+    localStorage.setItem('garix_dental_queue_v4', JSON.stringify(appointments))
   }, [appointments])
 
   useEffect(() => {
@@ -650,6 +765,85 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }
 
+  const addHistoricalRecord = (record: {
+    patientName: string
+    phone: string
+    date: string
+    concernTitle: string
+    chair?: string
+    notes?: string
+    billedAmount?: number
+    paidAmount?: number
+    medicines?: PrescriptionItem[]
+  }) => {
+    const historicalApt: PatientAppointment = {
+      id: `hist-${Date.now()}`,
+      tokenNumber: 0,
+      patientName: record.patientName,
+      phone: record.phone,
+      concernId: 'historical',
+      concernTitle: record.concernTitle,
+      chair: record.chair || 'Operatory 1',
+      date: record.date,
+      timeSlot: 'Historical Visit',
+      status: 'completed',
+      createdAt: '10:00 AM',
+      estimatedWaitMinutes: 0,
+      notes: record.notes,
+      billedAmount: record.billedAmount || 0,
+      paidAmount: record.paidAmount || 0,
+      isHistorical: true,
+      prescription: record.medicines && record.medicines.length > 0 ? {
+        medicines: record.medicines,
+        notes: record.notes,
+        issuedAt: record.date,
+        doctorName: 'Dr. Alex Morgan',
+      } : undefined
+    }
+
+    setAppointments(prev => [historicalApt, ...prev])
+  }
+
+  const addPrescriptionToAppointment = (
+    appointmentId: string,
+    prescriptionData: {
+      medicines: PrescriptionItem[]
+      notes?: string
+    }
+  ) => {
+    setAppointments(prev => prev.map(a => {
+      if (a.id === appointmentId) {
+        return {
+          ...a,
+          prescription: {
+            medicines: prescriptionData.medicines,
+            notes: prescriptionData.notes,
+            issuedAt: new Date().toISOString().split('T')[0],
+            doctorName: 'Dr. Alex Morgan',
+          }
+        }
+      }
+      return a
+    }))
+  }
+
+  const updateAppointmentBilling = (
+    appointmentId: string,
+    billedAmount: number,
+    paidAmount: number
+  ) => {
+    setAppointments(prev => prev.map(a => {
+      if (a.id === appointmentId) {
+        return {
+          ...a,
+          billedAmount,
+          paidAmount
+        }
+      }
+      return a
+    }))
+  }
+
   return (
     <QueueContext.Provider
       value={{
@@ -677,6 +871,9 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         getActiveAppointmentForChair,
         getQueueAheadForAppointment,
         updateAppointmentDetails,
+        addHistoricalRecord,
+        addPrescriptionToAppointment,
+        updateAppointmentBilling,
       }}
     >
       {children}

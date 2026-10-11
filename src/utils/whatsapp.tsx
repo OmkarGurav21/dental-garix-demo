@@ -71,6 +71,60 @@ export const getPatientSelfBookingWhatsAppLink = (apt: {
   return `https://wa.me/${CLINIC_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`
 }
 
+export const getPrescriptionWhatsAppLink = (params: {
+  patientName: string
+  phone: string
+  medicines: Array<{ name: string; dosage: string; timing: string; days: number }>
+  notes?: string
+  doctorName?: string
+}): string => {
+  const cleanPhone = cleanPhoneNumber(params.phone)
+  let medList = params.medicines.map((m, idx) => 
+    `${idx + 1}. *${m.name}* (${m.dosage})\n   ⤷ ${m.timing} for ${m.days} days`
+  ).join('\n\n')
+
+  const text = 
+    `🦷 *Apex Dental Studio • Digital Prescription*\n\n` +
+    `Patient: *${params.patientName}*\n` +
+    `Doctor: *${params.doctorName || 'Dr. Alex Morgan (BDS, MDS)'}*\n` +
+    `Date: *${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}*\n` +
+    `────────────────────────\n\n` +
+    `📋 *PRESCRIBED MEDICATIONS:*\n\n` +
+    `${medList}\n\n` +
+    (params.notes ? `⚠️ *Clinical Instructions:*\n_${params.notes}_\n\n` : '') +
+    `────────────────────────\n` +
+    `_Apex Dental Studio • Automated Health Desk_\n` +
+    `Emergency Line: +91 98220 14589`
+
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`
+}
+
+export const getPaymentReminderWhatsAppLink = (params: {
+  patientName: string
+  phone: string
+  totalBilled: number
+  totalPaid: number
+  balanceDue: number
+  procedureTitle?: string
+}): string => {
+  const cleanPhone = cleanPhoneNumber(params.phone)
+  const text = 
+    `🦷 *Apex Dental Studio • Treatment Balance Summary*\n\n` +
+    `Dear *${params.patientName}*,\n` +
+    `Thank you for trusting Apex Dental with your dental care!\n\n` +
+    `📊 *Treatment Account Overview:*\n` +
+    (params.procedureTitle ? `• Procedure: *${params.procedureTitle}*\n` : '') +
+    `• Total Treatment Fee: *₹${params.totalBilled.toLocaleString('en-IN')}*\n` +
+    `• Total Received: *₹${params.totalPaid.toLocaleString('en-IN')}*\n` +
+    `• *Outstanding Balance: ₹${params.balanceDue.toLocaleString('en-IN')}*\n\n` +
+    `💳 *Payment Options:*\n` +
+    `You can settle this installment via UPI (GooglePay / PhonePe) to: *apexdental@icici* or pay at the front desk.\n\n` +
+    `Warm regards,\n` +
+    `Apex Dental Accounts Team`
+
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`
+}
+
 export const getShareTokenWhatsAppLink = (apt: {
   tokenNumber: number
   chair: string
