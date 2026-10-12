@@ -1,6 +1,6 @@
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Monitor, History, Tv, LogOut, Sun, Moon, ShieldCheck, ArrowLeft } from 'lucide-react'
+import { Monitor, History, Tv, LogOut, Sun, Moon, ShieldCheck } from 'lucide-react'
 import { useQueue } from '../context/QueueContext'
 
 export const StaffNavbar: React.FC = () => {
@@ -20,31 +20,31 @@ export const StaffNavbar: React.FC = () => {
   }
 
   return (
-    <header className="fixed top-3 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
-      <div className={`pointer-events-auto flex items-center justify-between gap-2 sm:gap-4 p-1.5 rounded-full backdrop-blur-2xl transition-all duration-300 max-w-full overflow-x-auto ${
-        isDark 
-          ? 'bg-[#0B101B]/90 border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.7)]' 
-          : 'bg-white/90 border border-slate-200/90 shadow-[0_20px_50px_rgba(15,23,42,0.12)]'
-      }`}>
+    <header className={`sticky top-0 left-0 right-0 z-30 w-full backdrop-blur-xl border-b transition-colors duration-300 ${
+      isDark 
+        ? 'bg-[#080B10]/95 border-white/10 shadow-[0_4px_20px_rgba(0,0,0,0.5)]' 
+        : 'bg-white/95 border-slate-200/90 shadow-[0_4px_20px_rgba(15,23,42,0.06)]'
+    }`}>
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
         
         {/* Left: Clinic Brand & Staff Indicator */}
-        <div className="flex items-center gap-2 pl-3 pr-1 shrink-0">
-          <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]" />
-          <div className="flex flex-col">
-            <span className={`text-[11px] font-black tracking-wider uppercase ${isDark ? 'text-white' : 'text-slate-900'}`}>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]" />
+          <div className="flex items-center gap-2">
+            <span className={`text-xs font-black tracking-wider uppercase ${isDark ? 'text-white' : 'text-slate-900'}`}>
               {clinic.name}
             </span>
-            <span className="text-[9px] font-extrabold text-emerald-400 uppercase tracking-widest flex items-center gap-1">
+            <span className="hidden sm:inline-flex items-center gap-1 text-[9px] font-extrabold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full uppercase tracking-widest">
               <ShieldCheck className="w-2.5 h-2.5" /> Staff Portal
             </span>
           </div>
         </div>
 
-        {/* Center: 3 Staff Switcher Pills */}
-        <div className={`flex items-center gap-1 p-1 rounded-full shrink-0 ${isDark ? 'bg-black/40' : 'bg-slate-100/80'}`}>
+        {/* Center: 3 Staff Switcher Tabs */}
+        <div className={`flex items-center gap-1 p-1 rounded-full shrink-0 ${isDark ? 'bg-black/40 border border-white/5' : 'bg-slate-100 border border-slate-200/60'}`}>
           <button
             onClick={() => setActiveView('reception')}
-            className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+            className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
               activeView === 'reception'
                 ? isDark ? 'text-white' : 'text-slate-900'
                 : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
@@ -65,7 +65,7 @@ export const StaffNavbar: React.FC = () => {
 
           <button
             onClick={() => setActiveView('records')}
-            className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+            className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
               activeView === 'records'
                 ? isDark ? 'text-white' : 'text-slate-900'
                 : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
@@ -86,7 +86,7 @@ export const StaffNavbar: React.FC = () => {
 
           <button
             onClick={() => setActiveView('tv')}
-            className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+            className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
               activeView === 'tv'
                 ? isDark ? 'text-white' : 'text-slate-900'
                 : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
@@ -106,29 +106,23 @@ export const StaffNavbar: React.FC = () => {
           </button>
         </div>
 
-        {/* Right Actions: Theme Toggle & Lock/Exit */}
-        <div className="flex items-center gap-1.5 shrink-0 pr-1">
-          {/* Theme Toggle Button */}
+        {/* Right Actions: Theme Toggle & Lock Terminal */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={toggleTheme}
             aria-label="Toggle theme"
-            className={`p-2 rounded-full transition-all duration-300 shrink-0 ${
+            className={`p-2 rounded-xl transition-all ${
               isDark 
                 ? 'bg-white/5 hover:bg-white/10 text-amber-300 border border-white/10' 
                 : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-xs'
             }`}
           >
-            {isDark ? (
-              <Sun className="w-3.5 h-3.5" />
-            ) : (
-              <Moon className="w-3.5 h-3.5 text-indigo-600" />
-            )}
+            {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5 text-indigo-600" />}
           </button>
 
-          {/* Lock / Exit Terminal */}
           <button
             onClick={logoutStaff}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
               isDark 
                 ? 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20' 
                 : 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200'

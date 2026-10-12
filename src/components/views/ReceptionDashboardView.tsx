@@ -114,7 +114,7 @@ export const ReceptionDashboardView: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen pt-28 pb-16 px-4 sm:px-8 max-w-[1440px] mx-auto">
+    <div className="min-h-screen pt-6 pb-16 px-4 sm:px-8 max-w-[1440px] mx-auto">
       
       {/* Background Mesh Glows */}
       <div className="fixed top-20 right-10 w-[500px] h-[400px] rounded-full glow-cyan opacity-25 blur-3xl pointer-events-none" />

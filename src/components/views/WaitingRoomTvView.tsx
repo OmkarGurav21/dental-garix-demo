@@ -44,7 +44,7 @@ export const WaitingRoomTvView: React.FC = () => {
     .slice(0, 4)
 
   return (
-    <div className="min-h-screen pt-24 pb-12 px-6 sm:px-12 flex flex-col justify-between max-w-[1400px] mx-auto relative overflow-hidden">
+    <div className="min-h-screen pt-6 pb-12 px-6 sm:px-12 flex flex-col justify-between max-w-[1400px] mx-auto relative overflow-hidden">
       
       {/* Ambient Spatial Lighting */}
       <div className="fixed top-1/3 left-1/4 w-[600px] h-[600px] rounded-full glow-cyan opacity-25 blur-[120px] pointer-events-none" />

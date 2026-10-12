@@ -22,7 +22,7 @@ const MainApp: React.FC = () => {
       {/* Staff PIN Passcode Modal Gate */}
       <StaffLoginModal />
 
-      <main className="relative z-10">
+      <main className="relative">
         {activeView === 'patient' && <PatientMobileView />}
         {activeView === 'reception' && <ReceptionDashboardView />}
         {activeView === 'tv' && <WaitingRoomTvView />}

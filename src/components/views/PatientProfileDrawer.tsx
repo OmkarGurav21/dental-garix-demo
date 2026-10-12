@@ -248,17 +248,17 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-hidden bg-black/60 backdrop-blur-md flex justify-end">
+    <div className="fixed inset-0 z-[150] overflow-hidden bg-black/60 backdrop-blur-md flex justify-end">
       {/* Background Click to Dismiss */}
       <div className="flex-1" onClick={onClose} />
 
-      {/* Slide-over Container (Offset by top bar padding so no header overlap) */}
+      {/* Slide-over Container */}
       <motion.div
         initial={{ x: '100%' }}
         animate={{ x: 0 }}
         exit={{ x: '100%' }}
         transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-        className={`w-full max-w-2xl h-full flex flex-col shadow-2xl relative z-10 overflow-hidden pt-16 sm:pt-4 ${
+        className={`w-full max-w-2xl h-full flex flex-col shadow-2xl relative z-10 overflow-hidden ${
           isDark 
             ? 'bg-slate-950/98 border-l border-white/10 text-white' 
             : 'bg-white/98 border-l border-slate-200 text-slate-900'
@@ -390,7 +390,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
               className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 border border-cyan-500/40 text-[11px] font-bold flex items-center gap-1 transition-all"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>+ Add Past Visit</span>
+              <span>Add Past Visit</span>
             </button>
           )}
         </div>
@@ -752,7 +752,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                   className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-[0_4px_15px_rgba(6,182,212,0.35)] cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>+ Add Medicine to Prescription</span>
+                  <span>Add Medicine to Prescription</span>
                 </motion.button>
               </div>
 

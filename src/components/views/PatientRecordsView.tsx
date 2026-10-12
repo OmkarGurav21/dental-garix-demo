@@ -125,7 +125,7 @@ export const PatientRecordsView: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen pt-28 pb-20 px-4 sm:px-8 max-w-[1440px] mx-auto">
+    <div className="min-h-screen pt-6 pb-20 px-4 sm:px-8 max-w-[1440px] mx-auto">
       
       {/* Background Mesh Glows */}
       <div className="fixed top-24 right-12 w-[550px] h-[450px] rounded-full glow-cyan opacity-25 blur-3xl pointer-events-none" />
@@ -155,7 +155,7 @@ export const PatientRecordsView: React.FC = () => {
           className="px-4 py-2.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-[0_8px_20px_rgba(6,182,212,0.35)] transition-all self-start md:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>+ Add Historical Patient Record</span>
+          <span>Add Historical Patient Record</span>
         </button>
       </div>
 
