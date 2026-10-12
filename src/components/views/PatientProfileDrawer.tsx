@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   X, Calendar, Clock, Pill, FileText, CreditCard, 
@@ -42,14 +42,24 @@ const COMMON_DENTAL_PROCEDURES = [
 ]
 
 const DENTAL_DRUG_PRESETS = [
-  { name: 'Augmentin 625mg', dosage: '625mg', timing: '1-0-1 (After Food)', days: 5 },
-  { name: 'Amoxicillin 500mg', dosage: '500mg', timing: '1-0-1 (After Food)', days: 5 },
-  { name: 'Ibuprofen 400mg', dosage: '400mg', timing: '1-0-1 (After Food)', days: 3 },
-  { name: 'Paracetamol 650mg', dosage: '650mg', timing: '1-1-1 (SOS Pain)', days: 3 },
-  { name: 'Ketorolac 10mg', dosage: '10mg', timing: '1-0-1 (Severe Pain)', days: 2 },
-  { name: 'Metrogyl 400mg', dosage: '400mg', timing: '1-0-1 (After Food)', days: 5 },
-  { name: 'Chlorhexidine 0.2% Rinse', dosage: '10ml', timing: 'Twice daily rinse', days: 7 },
-  { name: 'Pantoprazole 40mg', dosage: '40mg', timing: '1-0-0 (Before Food)', days: 5 },
+  { name: 'Augmentin 625mg', dosage: '625mg', timing: '1-0-1 (After Food)', days: 5, category: 'Antibiotic' },
+  { name: 'Amoxicillin 500mg', dosage: '500mg', timing: '1-0-1 (After Food)', days: 5, category: 'Antibiotic' },
+  { name: 'Amoxicillin + Clavulanic Acid 625mg', dosage: '625mg', timing: '1-0-1 (After Food)', days: 5, category: 'Antibiotic' },
+  { name: 'Azithromycin 500mg', dosage: '500mg', timing: '1-0-0 (Before Food)', days: 3, category: 'Antibiotic' },
+  { name: 'Clindamycin 300mg', dosage: '300mg', timing: '1-0-1 (After Food)', days: 5, category: 'Antibiotic' },
+  { name: 'Metrogyl 400mg (Metronidazole)', dosage: '400mg', timing: '1-0-1 (After Food)', days: 5, category: 'Antibacterial' },
+  { name: 'Ibuprofen 400mg', dosage: '400mg', timing: '1-0-1 (After Food)', days: 3, category: 'Pain Relief' },
+  { name: 'Paracetamol 650mg (Dolo 650)', dosage: '650mg', timing: '1-1-1 (SOS Pain)', days: 3, category: 'Analgesic' },
+  { name: 'Ketorolac 10mg (Ketorol DT)', dosage: '10mg', timing: '1-0-1 (Severe Pain)', days: 2, category: 'Severe Pain' },
+  { name: 'Aceclofenac + Paracetamol (Zerodol-P)', dosage: '1 Tab', timing: '1-0-1 (After Food)', days: 3, category: 'Pain & Swelling' },
+  { name: 'Diclofenac Sodium 50mg', dosage: '50mg', timing: '1-0-1 (After Food)', days: 3, category: 'Anti-inflammatory' },
+  { name: 'Tramadol 50mg + Paracetamol', dosage: '1 Tab', timing: '1-0-1 (SOS Post-Surg)', days: 2, category: 'Severe Pain' },
+  { name: 'Chlorhexidine 0.2% Rinse (Hexidine)', dosage: '10ml', timing: 'Twice daily rinse', days: 7, category: 'Antiseptic Rinse' },
+  { name: 'Betadine 2% Oral Gargle', dosage: '10ml', timing: 'Twice daily diluted', days: 5, category: 'Antiseptic Rinse' },
+  { name: 'Pantoprazole 40mg (Pan 40)', dosage: '40mg', timing: '1-0-0 (Before Food)', days: 5, category: 'Antacid' },
+  { name: 'Omeprazole 20mg (Omez)', dosage: '20mg', timing: '1-0-0 (Before Food)', days: 5, category: 'Antacid' },
+  { name: 'Chymoral Forte (Trypsin)', dosage: '1 Tab', timing: '1-1-1 (Empty Stomach)', days: 5, category: 'Anti-edema' },
+  { name: 'Kenacort 0.1% Oral Paste', dosage: 'Small dab', timing: 'Bedtime on ulcer', days: 4, category: 'Mouth Ulcer' },
 ]
 
 export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
@@ -89,6 +99,17 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
     { name: 'Ketorolac 10mg', dosage: '10mg', timing: '1-0-1 (SOS Pain)', days: 2 }
   ])
   const [rxDoctorNotes, setRxDoctorNotes] = useState('Warm saline gargles 3 times daily. Avoid hard chewing on operative side.')
+  const [isDrugDropdownOpen, setIsDrugDropdownOpen] = useState(false)
+
+  // Autocomplete drug suggestions matching typed text
+  const filteredDrugSuggestions = useMemo(() => {
+    const q = typeableDrugName.toLowerCase().trim()
+    if (!q) return DENTAL_DRUG_PRESETS.slice(0, 8)
+    return DENTAL_DRUG_PRESETS.filter(d => 
+      d.name.toLowerCase().includes(q) || 
+      (d.category && d.category.toLowerCase().includes(q))
+    )
+  }, [typeableDrugName])
   
   // PDF Prescription Modal State
   const [isPdfModalOpen, setIsPdfModalOpen] = useState(false)
@@ -523,22 +544,114 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                   <span className="text-[10px] text-slate-400 font-mono-num">Dr. Alex Morgan (BDS, MDS)</span>
                 </div>
 
-                {/* 1. Typeable Medicine Name Input */}
-                <div className="mb-3">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                    Medicine / Drug Name (Type in box)
-                  </label>
-                  <input
-                    type="text"
-                    value={typeableDrugName}
-                    onChange={(e) => setTypeableDrugName(e.target.value)}
-                    placeholder="e.g. Augmentin 625mg or Amoxicillin"
-                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs outline-none font-medium ${
-                      isDark 
-                        ? 'bg-black/40 border border-white/10 text-white focus:border-cyan-400' 
-                        : 'bg-white border border-slate-200 text-slate-900 focus:border-cyan-400'
-                    }`}
-                  />
+                {/* 1. Typeable Medicine Name Input with Dropdown Suggestions */}
+                <div className="mb-3 relative">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                      Medicine / Drug Name (Type in box)
+                    </label>
+                    <span className="text-[10px] text-cyan-400 font-medium">
+                      Live suggestions enabled
+                    </span>
+                  </div>
+
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={typeableDrugName}
+                      onChange={(e) => {
+                        setTypeableDrugName(e.target.value)
+                        setIsDrugDropdownOpen(true)
+                      }}
+                      onFocus={() => setIsDrugDropdownOpen(true)}
+                      onBlur={() => {
+                        setTimeout(() => setIsDrugDropdownOpen(false), 200)
+                      }}
+                      placeholder="Type medicine name (e.g. Augmentin, Amox, Ibuprofen, Dolo, Ketorol)..."
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-xs outline-none font-medium transition-all ${
+                        isDark 
+                          ? 'bg-black/40 border border-white/10 text-white focus:border-cyan-400 focus:bg-black/60 shadow-inner' 
+                          : 'bg-white border border-slate-200 text-slate-900 focus:border-cyan-400 shadow-xs'
+                      }`}
+                    />
+
+                    {typeableDrugName && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTypeableDrugName('')
+                          setIsDrugDropdownOpen(true)
+                        }}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 text-xs"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Autocomplete Dropdown Menu */}
+                  <AnimatePresence>
+                    {isDrugDropdownOpen && filteredDrugSuggestions.length > 0 && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                        transition={{ duration: 0.15 }}
+                        className={`absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border shadow-2xl overflow-hidden max-h-56 overflow-y-auto backdrop-blur-2xl ${
+                          isDark 
+                            ? 'bg-[#0E1626]/98 border-white/15 text-white shadow-[0_20px_50px_rgba(0,0,0,0.8)]' 
+                            : 'bg-white/98 border-slate-200 text-slate-900 shadow-[0_20px_45px_rgba(15,23,42,0.18)]'
+                        }`}
+                      >
+                        <div className="p-1.5 space-y-0.5">
+                          <div className="px-2.5 py-1 text-[9px] uppercase tracking-wider font-extrabold text-slate-400">
+                            Suggested Dental Formulations ({filteredDrugSuggestions.length})
+                          </div>
+
+                          {filteredDrugSuggestions.map((item) => (
+                            <div
+                              key={item.name}
+                              onMouseDown={(e) => {
+                                e.preventDefault()
+                                setTypeableDrugName(item.name)
+                                setTypeableDosage(item.dosage)
+                                setTypeableTiming(item.timing)
+                                setTypeableDays(String(item.days))
+                                setIsDrugDropdownOpen(false)
+                              }}
+                              className={`p-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-between text-xs group ${
+                                isDark 
+                                  ? 'hover:bg-cyan-500/15 hover:text-cyan-400' 
+                                  : 'hover:bg-cyan-50 hover:text-cyan-700'
+                              }`}
+                            >
+                              <div>
+                                <div className="font-bold flex items-center gap-2">
+                                  <span>{item.name}</span>
+                                  {item.category && (
+                                    <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold uppercase ${
+                                      isDark ? 'bg-white/10 text-slate-300' : 'bg-slate-100 text-slate-600'
+                                    }`}>
+                                      {item.category}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5">
+                                  <Clock className="w-2.5 h-2.5" />
+                                  <span>{item.timing} • {item.days} Days Course</span>
+                                </div>
+                              </div>
+
+                              <span className="text-[10px] text-cyan-400 font-bold opacity-0 group-hover:opacity-100 flex items-center gap-0.5 transition-opacity">
+                                Select ↵
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
                   {/* Quick Preset Autocomplete Chips */}
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {DENTAL_DRUG_PRESETS.slice(0, 5).map(p => (
