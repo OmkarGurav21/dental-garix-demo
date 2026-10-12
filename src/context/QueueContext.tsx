@@ -140,6 +140,15 @@ interface QueueContextType {
     appointmentId: string,
     installmentNumber: number
   ) => void
+  // Staff Authentication & Gate
+  isStaffAuthenticated: boolean
+  showStaffLoginModal: boolean
+  setShowStaffLoginModal: (show: boolean) => void
+  targetStaffView: 'reception' | 'tv' | 'records' | null
+  setTargetStaffView: (view: 'reception' | 'tv' | 'records' | null) => void
+  openStaffLogin: (targetView?: 'reception' | 'tv' | 'records') => void
+  authenticateStaff: (pin: string) => boolean
+  logoutStaff: () => void
 }
 
 const QueueContext = createContext<QueueContextType | undefined>(undefined)
@@ -407,11 +416,96 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return saved ? JSON.parse(saved) : null
   })
 
+  // Staff Auth & Security Gate
+  const [isStaffAuthenticated, setIsStaffAuthenticated] = useState<boolean>(() => {
+    return localStorage.getItem('garix_staff_auth') === 'true'
+  })
+  const [showStaffLoginModal, setShowStaffLoginModal] = useState<boolean>(false)
+  const [targetStaffView, setTargetStaffView] = useState<'reception' | 'tv' | 'records' | null>(null)
+
+  const openStaffLogin = (targetView: 'reception' | 'tv' | 'records' = 'reception') => {
+    if (isStaffAuthenticated) {
+      setActiveView(targetView)
+    } else {
+      setTargetStaffView(targetView)
+      setShowStaffLoginModal(true)
+    }
+  }
+
+  const authenticateStaff = (pin: string): boolean => {
+    if (pin === '2026' || pin === '1234') {
+      setIsStaffAuthenticated(true)
+      localStorage.setItem('garix_staff_auth', 'true')
+      setShowStaffLoginModal(false)
+      if (targetStaffView) {
+        setActiveView(targetStaffView)
+        setTargetStaffView(null)
+      } else {
+        setActiveView('reception')
+      }
+      return true
+    }
+    return false
+  }
+
+  const logoutStaff = () => {
+    setIsStaffAuthenticated(false)
+    localStorage.removeItem('garix_staff_auth')
+    setActiveView('patient')
+  }
+
+  const handleSetActiveView = (view: 'patient' | 'reception' | 'tv' | 'records') => {
+    if (view !== 'patient' && !isStaffAuthenticated) {
+      setTargetStaffView(view)
+      setShowStaffLoginModal(true)
+      return
+    }
+    setActiveView(view)
+  }
+
   const [appointments, setAppointments] = useState<PatientAppointment[]>(() => {
     const saved = localStorage.getItem('garix_dental_queue_v4')
     return saved ? JSON.parse(saved) : initialAppointments
   })
   const [currentToken, setCurrentToken] = useState<number>(12)
+
+  // Auto-login from WhatsApp Link Query Parameters (?token=...&phone=...&name=...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      const urlParams = new URLSearchParams(window.location.search)
+      const paramToken = urlParams.get('token')
+      const paramPhone = urlParams.get('phone')
+      const paramName = urlParams.get('name')
+
+      if (paramToken || paramPhone || paramName) {
+        let matchedApt: PatientAppointment | undefined
+        if (paramToken) {
+          matchedApt = appointments.find(a => String(a.tokenNumber) === paramToken.trim())
+        }
+        if (!matchedApt && paramPhone) {
+          const cleanParamPhone = paramPhone.replace(/\D/g, '')
+          matchedApt = appointments.find(a => {
+            const cleanAptPhone = a.phone.replace(/\D/g, '')
+            return cleanParamPhone.length >= 7 && cleanAptPhone.length >= 7 &&
+              (cleanParamPhone.endsWith(cleanAptPhone.slice(-10)) || cleanAptPhone.endsWith(cleanParamPhone.slice(-10)))
+          })
+        }
+
+        const resolvedName = matchedApt?.patientName || paramName || 'Valued Patient'
+        const resolvedPhone = matchedApt?.phone || paramPhone || ''
+
+        setPatientUser({
+          name: resolvedName,
+          phone: resolvedPhone,
+          isLoggedIn: true
+        })
+        setActiveView('patient')
+      }
+    } catch {
+      // url param error handling
+    }
+  }, [])
 
   useEffect(() => {
     localStorage.setItem('garix_dental_queue_v4', JSON.stringify(appointments))
@@ -930,7 +1024,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         isDark,
         toggleTheme,
         activeView,
-        setActiveView,
+        setActiveView: handleSetActiveView,
         patientUser,
         loginPatient,
         logoutPatient,
@@ -955,6 +1049,15 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updateAppointmentBilling,
         updateInstallmentPlan,
         recordInstallmentPayment,
+        // Staff Authentication & Gate
+        isStaffAuthenticated,
+        showStaffLoginModal,
+        setShowStaffLoginModal,
+        targetStaffView,
+        setTargetStaffView,
+        openStaffLogin,
+        authenticateStaff,
+        logoutStaff,
       }}
     >
       {children}

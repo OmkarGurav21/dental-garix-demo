@@ -1,6 +1,7 @@
 import React from 'react'
 import { QueueProvider, useQueue } from './context/QueueContext'
-import { DemoNavbar } from './components/DemoNavbar'
+import { StaffNavbar } from './components/StaffNavbar'
+import { StaffLoginModal } from './components/StaffLoginModal'
 import { PatientMobileView } from './components/views/PatientMobileView'
 import { ReceptionDashboardView } from './components/views/ReceptionDashboardView'
 import { WaitingRoomTvView } from './components/views/WaitingRoomTvView'
@@ -15,7 +16,11 @@ const MainApp: React.FC = () => {
         ? 'bg-[#080B10] text-slate-100 bg-grid-pattern' 
         : 'bg-[#F6F9FD] text-slate-900 bg-grid-pattern-light'
     }`}>
-      <DemoNavbar />
+      {/* Staff Only Navigation Bar (Visible only when staff is logged in and viewing staff screens) */}
+      <StaffNavbar />
+
+      {/* Staff PIN Passcode Modal Gate */}
+      <StaffLoginModal />
 
       <main className="relative z-10">
         {activeView === 'patient' && <PatientMobileView />}

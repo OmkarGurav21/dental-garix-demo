@@ -10,6 +10,13 @@ export const cleanPhoneNumber = (phone: string): string => {
   return digits
 }
 
+export const getAppBaseUrl = (): string => {
+  if (typeof window !== 'undefined' && window.location && window.location.origin) {
+    return window.location.origin
+  }
+  return 'https://dental.garix.in'
+}
+
 export const getPatientTokenWhatsAppLink = (apt: {
   patientName: string
   tokenNumber: number
@@ -18,8 +25,10 @@ export const getPatientTokenWhatsAppLink = (apt: {
   date: string
   concernTitle: string
   phone: string
+  id?: string
 }): string => {
   const cleanPhone = cleanPhoneNumber(apt.phone)
+  const trackerUrl = `${getAppBaseUrl()}/?token=${apt.tokenNumber}&phone=${encodeURIComponent(apt.phone)}&name=${encodeURIComponent(apt.patientName)}`
   const text = 
     `🦷 *Apex Dental Studio • Live Queue Token*\n\n` +
     `Hello *${apt.patientName}*, your appointment is confirmed! 🎉\n\n` +
@@ -27,8 +36,8 @@ export const getPatientTokenWhatsAppLink = (apt: {
     `🪑 *Room:* ${apt.chair}\n` +
     `🕒 *Time Slot:* ${apt.timeSlot} (${apt.date})\n` +
     `🩺 *Procedure:* ${apt.concernTitle}\n\n` +
-    `📲 *Track your live token position in real-time:*\n` +
-    `https://dental.garix.in\n\n` +
+    `📲 *Open your live token tracker & profile directly (Zero login needed):*\n` +
+    `${trackerUrl}\n\n` +
     `_You will receive an automated alert when 1 patient remains ahead. Zero waiting anxiety!_`
   
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`
@@ -39,13 +48,15 @@ export const getCallChairWhatsAppLink = (apt: {
   tokenNumber: number
   chair: string
   phone: string
+  patientName_custom?: string
 }): string => {
   const cleanPhone = cleanPhoneNumber(apt.phone)
+  const trackerUrl = `${getAppBaseUrl()}/?token=${apt.tokenNumber}&phone=${encodeURIComponent(apt.phone)}&name=${encodeURIComponent(apt.patientName)}`
   const text = 
     `🪑 *Apex Dental Studio • Doctor Ready*\n\n` +
     `Hello *${apt.patientName}*, your operatory is ready!\n\n` +
     `Please proceed directly inside *${apt.chair}*. (Token #${apt.tokenNumber})\n\n` +
-    `Live Queue Tracker: https://dental.garix.in`
+    `Live Queue Tracker: ${trackerUrl}`
   
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`
 }
