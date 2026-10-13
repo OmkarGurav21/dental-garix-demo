@@ -531,7 +531,23 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const toggleTheme = () => setIsDark(prev => !prev)
 
   const loginPatient = (name: string, phone: string) => {
-    setPatientUser({ name, phone, isLoggedIn: true })
+    const cleanInputPhone = phone.replace(/\D/g, '')
+    const existing = appointments.find(a => {
+      const cleanAptPhone = a.phone.replace(/\D/g, '')
+      return cleanInputPhone.length >= 7 && cleanAptPhone.length >= 7 &&
+        (cleanInputPhone.endsWith(cleanAptPhone.slice(-10)) || cleanAptPhone.endsWith(cleanInputPhone.slice(-10)))
+    })
+
+    let resolvedName = name.trim()
+    if (existing && existing.patientName) {
+      const existingName = existing.patientName.trim()
+      // If existing record has a fuller name (e.g. "Yash Gurav") and user entered "Yash", preserve "Yash Gurav"
+      if (existingName.toLowerCase().startsWith(resolvedName.toLowerCase()) && existingName.length > resolvedName.length) {
+        resolvedName = existingName
+      }
+    }
+
+    setPatientUser({ name: resolvedName, phone, isLoggedIn: true })
   }
 
   const logoutPatient = () => {

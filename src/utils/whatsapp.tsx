@@ -1,6 +1,6 @@
 import React from 'react'
 
-export const CLINIC_WHATSAPP_NUMBER = '919822014589' // Apex Dental Studio Official Line
+export const CLINIC_WHATSAPP_NUMBER = '918329650472' // Apex Dental Studio Official Line (+91 83296 50472)
 
 export const cleanPhoneNumber = (phone: string): string => {
   const digits = phone.replace(/\D/g, '')
@@ -68,16 +68,19 @@ export const getPatientSelfBookingWhatsAppLink = (apt: {
   timeSlot: string
   date: string
   concernTitle: string
+  phone?: string
 }): string => {
+  const trackerUrl = `${getAppBaseUrl()}/?token=${apt.tokenNumber}&phone=${encodeURIComponent(apt.phone || '')}&name=${encodeURIComponent(apt.patientName)}`
   const text = 
     `🦷 *Apex Dental Studio • Appointment Confirmation*\n\n` +
     `Hello Apex Dental! I have confirmed my visit:\n\n` +
     `• Patient: *${apt.patientName}*\n` +
+    (apt.phone ? `• WhatsApp: *${apt.phone}*\n` : '') +
     `• Token: *#${apt.tokenNumber}*\n` +
     `• Operatory: *${apt.chair}*\n` +
     `• Date & Slot: *${apt.date} at ${apt.timeSlot}*\n` +
     `• Concern: *${apt.concernTitle}*\n\n` +
-    `Track Live: https://dental.garix.in`
+    `📲 *Track Live Token & Personal Dashboard:*\n${trackerUrl}`
   
   return `https://wa.me/${CLINIC_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`
 }
@@ -94,6 +97,8 @@ export const getPrescriptionWhatsAppLink = (params: {
     `${idx + 1}. *${m.name}* (${m.dosage})\n   ⤷ ${m.timing} for ${m.days} days`
   ).join('\n\n')
 
+  const trackerUrl = `${getAppBaseUrl()}/?phone=${encodeURIComponent(params.phone)}&name=${encodeURIComponent(params.patientName)}`
+
   const text = 
     `🦷 *Apex Dental Studio • Digital Prescription*\n\n` +
     `Patient: *${params.patientName}*\n` +
@@ -103,9 +108,10 @@ export const getPrescriptionWhatsAppLink = (params: {
     `📋 *PRESCRIBED MEDICATIONS:*\n\n` +
     `${medList}\n\n` +
     (params.notes ? `⚠️ *Clinical Instructions:*\n_${params.notes}_\n\n` : '') +
+    `📲 *View & Download Official PDF e-Rx:*\n${trackerUrl}\n\n` +
     `────────────────────────\n` +
     `_Apex Dental Studio • Automated Health Desk_\n` +
-    `Emergency Line: +91 98220 14589`
+    `Emergency Line: +91 83296 50472`
 
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`
 }
@@ -119,6 +125,7 @@ export const getPaymentReminderWhatsAppLink = (params: {
   procedureTitle?: string
 }): string => {
   const cleanPhone = cleanPhoneNumber(params.phone)
+  const trackerUrl = `${getAppBaseUrl()}/?phone=${encodeURIComponent(params.phone)}&name=${encodeURIComponent(params.patientName)}`
   const text = 
     `🦷 *Apex Dental Studio • Treatment Balance Summary*\n\n` +
     `Dear *${params.patientName}*,\n` +
@@ -128,6 +135,7 @@ export const getPaymentReminderWhatsAppLink = (params: {
     `• Total Treatment Fee: *₹${params.totalBilled.toLocaleString('en-IN')}*\n` +
     `• Total Received: *₹${params.totalPaid.toLocaleString('en-IN')}*\n` +
     `• *Outstanding Balance: ₹${params.balanceDue.toLocaleString('en-IN')}*\n\n` +
+    `📲 *View Ledger & Payment Receipts:*\n${trackerUrl}\n\n` +
     `💳 *Payment Options:*\n` +
     `You can settle this installment via UPI (GooglePay / PhonePe) to: *apexdental@icici* or pay at the front desk.\n\n` +
     `Warm regards,\n` +
@@ -142,14 +150,17 @@ export const getShareTokenWhatsAppLink = (apt: {
   timeSlot: string
   date: string
   concernTitle: string
+  phone?: string
+  patientName?: string
 }): string => {
+  const trackerUrl = `${getAppBaseUrl()}/?token=${apt.tokenNumber}&phone=${encodeURIComponent(apt.phone || '')}&name=${encodeURIComponent(apt.patientName || '')}`
   const text = 
     `🦷 *My Dental Visit at Apex Dental Studio*\n\n` +
     `• Token: *#${apt.tokenNumber}*\n` +
     `• Room: *${apt.chair}*\n` +
     `• Time: *${apt.date} at ${apt.timeSlot}*\n` +
     `• Procedure: *${apt.concernTitle}*\n\n` +
-    `Track live queue: https://dental.garix.in`
+    `📲 *Track live queue:*\n${trackerUrl}`
   
   return `https://wa.me/?text=${encodeURIComponent(text)}`
 }

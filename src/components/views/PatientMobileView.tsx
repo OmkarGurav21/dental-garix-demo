@@ -1131,7 +1131,7 @@ export const PatientMobileView: React.FC = () => {
           {/* ═════════════════════════════════════════════════════════
               STICKY BOTTOM NAVIGATION BAR (HIGH CRAFT)
           ══════════════════════════════════════════════════════════ */}
-          <div className={`shrink-0 border-t backdrop-blur-2xl px-2 py-2 z-20 transition-all ${
+          <div className={`shrink-0 border-t backdrop-blur-2xl px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-20 transition-all ${
             isDark 
               ? 'bg-[#080B11]/95 border-white/10' 
               : 'bg-white/95 border-slate-200 shadow-[0_-8px_25px_rgba(0,0,0,0.06)]'
@@ -1349,31 +1349,35 @@ export const PatientMobileView: React.FC = () => {
   )
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen py-6 sm:py-8 px-0 sm:px-4">
-      {/* Visual Ambient Background Glows */}
-      <div className="fixed top-1/4 left-1/2 -translate-x-1/2 w-[350px] sm:w-[500px] h-[500px] rounded-full glow-cyan opacity-40 blur-3xl pointer-events-none" />
-      <div className="fixed bottom-10 right-1/4 w-[300px] h-[300px] rounded-full glow-magenta opacity-30 blur-3xl pointer-events-none" />
+    <>
+      {/* Mobile View: Render edge-to-edge as a native mobile app without outer centering padding */}
+      <div className={`block sm:hidden fixed inset-0 z-20 w-full h-full overflow-hidden ${
+        isDark ? 'bg-[#080B11]' : 'bg-[#FAFCFF]'
+      }`}>
+        {innerAppContent}
+      </div>
 
-      <div className="w-full sm:max-w-[410px]">
-        {/* Mobile View: Render directly without frame */}
-        <div className="block sm:hidden w-full min-h-screen">
-          {innerAppContent}
-        </div>
+      {/* Desktop View: Render centered inside sleek tactile iPhone frame */}
+      <div className="hidden sm:flex flex-col items-center justify-center min-h-screen py-8 px-4">
+        {/* Visual Ambient Background Glows */}
+        <div className="fixed top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[500px] rounded-full glow-cyan opacity-40 blur-3xl pointer-events-none" />
+        <div className="fixed bottom-10 right-1/4 w-[300px] h-[300px] rounded-full glow-magenta opacity-30 blur-3xl pointer-events-none" />
 
-        {/* Desktop View: Render inside sleek tactile iPhone frame */}
-        <div className={`hidden sm:block relative w-full h-[810px] rounded-[52px] p-3 transition-all duration-500 ${
-          isDark 
-            ? 'bg-[#0A0E17] border-[8px] border-[#1F293D] shadow-[0_30px_100px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.2)]' 
-            : 'bg-[#F4F7FB] border-[8px] border-[#D9E2EC] shadow-[0_30px_90px_rgba(15,23,42,0.18),inset_0_1px_2px_#ffffff]'
-        }`}>
-          {/* Dynamic Island */}
-          <div className="absolute top-5 left-1/2 -translate-x-1/2 w-28 h-6 bg-black rounded-full z-30 flex items-center justify-between px-2.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-[#111927]" />
-            <div className="w-2 h-2 rounded-full bg-cyan-500/70 animate-pulse" />
-          </div>
+        <div className="w-full max-w-[410px]">
+          <div className={`relative w-full h-[810px] rounded-[52px] p-3 transition-all duration-500 ${
+            isDark 
+              ? 'bg-[#0A0E17] border-[8px] border-[#1F293D] shadow-[0_30px_100px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.2)]' 
+              : 'bg-[#F4F7FB] border-[8px] border-[#D9E2EC] shadow-[0_30px_90px_rgba(15,23,42,0.18),inset_0_1px_2px_#ffffff]'
+          }`}>
+            {/* Dynamic Island */}
+            <div className="absolute top-5 left-1/2 -translate-x-1/2 w-28 h-6 bg-black rounded-full z-30 flex items-center justify-between px-2.5">
+              <div className="w-2.5 h-2.5 rounded-full bg-[#111927]" />
+              <div className="w-2 h-2 rounded-full bg-cyan-500/70 animate-pulse" />
+            </div>
 
-          <div className="w-full h-full rounded-[42px] overflow-hidden relative">
-            {innerAppContent}
+            <div className="w-full h-full rounded-[42px] overflow-hidden relative">
+              {innerAppContent}
+            </div>
           </div>
         </div>
       </div>
@@ -1392,7 +1396,6 @@ export const PatientMobileView: React.FC = () => {
         title="Appointment Date"
         subtitle="Select current day or future dates"
       />
-
-    </div>
+    </>
   )
 }
