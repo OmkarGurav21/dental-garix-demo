@@ -97,7 +97,7 @@ export const getPrescriptionWhatsAppLink = (params: {
     `${idx + 1}. *${m.name}* (${m.dosage})\n   ⤷ ${m.timing} for ${m.days} days`
   ).join('\n\n')
 
-  const trackerUrl = `${getAppBaseUrl()}/?phone=${encodeURIComponent(params.phone)}&name=${encodeURIComponent(params.patientName)}`
+  const trackerUrl = `${getAppBaseUrl()}/?phone=${encodeURIComponent(params.phone)}&name=${encodeURIComponent(params.patientName)}&viewRx=true`
 
   const text = 
     `🦷 *Apex Dental Studio • Digital Prescription*\n\n` +

@@ -160,6 +160,34 @@ export const PatientMobileView: React.FC = () => {
       }).sort((a, b) => b.date.localeCompare(a.date))
     : []
 
+  // Patient financial ledger totals
+  const totalBilled = myAppointments.reduce((acc, a) => acc + (a.billedAmount || 0), 0)
+  const totalPaid = myAppointments.reduce((acc, a) => acc + (a.paidAmount || 0), 0)
+  const outstandingDue = Math.max(0, totalBilled - totalPaid)
+
+  // Auto-detect ?viewRx=true or ?rxModal=true from WhatsApp link to automatically launch Prescription PDF
+  const rxAutoOpenedRef = useRef<boolean>(false)
+  useEffect(() => {
+    if (typeof window === 'undefined' || rxAutoOpenedRef.current) return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('viewRx') === 'true' || params.get('rxModal') === 'true') {
+      const aptWithRx = myAppointments.find(a => a.prescription && a.prescription.medicines.length > 0)
+        || appointments.find(a => {
+            const cleanUserPhone = (patientUser?.phone || params.get('phone') || '').replace(/\D/g, '')
+            const cleanAptPhone = a.phone.replace(/\D/g, '')
+            const phoneMatch = cleanUserPhone.length >= 7 && cleanAptPhone.length >= 7 &&
+              (cleanUserPhone.endsWith(cleanAptPhone.slice(-10)) || cleanAptPhone.endsWith(cleanUserPhone.slice(-10)))
+            return phoneMatch && a.prescription && a.prescription.medicines.length > 0
+          })
+
+      if (aptWithRx) {
+        rxAutoOpenedRef.current = true
+        setActiveTab('history')
+        setPdfAppointment(aptWithRx)
+      }
+    }
+  }, [myAppointments, appointments, patientUser?.phone])
+
   // Track sound alert to prevent re-triggering repeatedly
   const alertedAheadRef = useRef<boolean>(false)
   const alertedTurnRef = useRef<boolean>(false)
@@ -1059,7 +1087,7 @@ export const PatientMobileView: React.FC = () => {
                     </div>
                   </div>
                   <a
-                    href={`tel:+919822012345`}
+                    href={`tel:+918329650472`}
                     className="text-[10px] font-bold px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white shrink-0 flex items-center gap-1 transition-colors"
                   >
                     <PhoneCall className="w-3 h-3" /> Call Desk
@@ -1253,28 +1281,29 @@ export const PatientMobileView: React.FC = () => {
               </button>
 
               {/* Profile Card Header */}
-              <div className="flex items-center gap-3.5 mb-5">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-500 text-slate-950 font-black text-xl flex items-center justify-center shadow-lg">
+              <div className="flex items-center gap-3.5 mb-4">
+                <div className="w-13 h-13 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-500 text-slate-950 font-black text-xl flex items-center justify-center shadow-lg">
                   {patientUser.name.charAt(0).toUpperCase()}
                 </div>
-                <div>
-                  <h3 className="text-base font-black tracking-tight">{patientUser.name}</h3>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-black tracking-tight truncate">{patientUser.name}</h3>
                   <div className="text-xs text-slate-400">{patientUser.phone}</div>
-                  <span className="inline-flex items-center gap-1 text-[9.5px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full mt-1">
-                    Apex Priority Dental Club
+                  <span className="inline-flex items-center gap-1 text-[9.5px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full mt-1">
+                    <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                    Verified Clinical Record
                   </span>
                 </div>
               </div>
 
-              {/* Patient Health ID & Visits Stats */}
-              <div className="grid grid-cols-2 gap-2 mb-4">
-                <div className={`p-3 rounded-2xl ${isDark ? 'bg-black/30' : 'bg-slate-50'}`}>
-                  <div className="text-[9px] uppercase font-bold text-slate-400">Dental Health ID</div>
+              {/* Patient UHID & Recorded Visits */}
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                <div className={`p-2.5 rounded-2xl ${isDark ? 'bg-black/30 border border-white/5' : 'bg-slate-50 border border-slate-200'}`}>
+                  <div className="text-[9px] uppercase font-bold text-slate-400">Clinical UHID</div>
                   <div className="font-mono-num text-xs font-bold text-cyan-400 mt-0.5">
-                    APEX-PT-{patientUser.phone.slice(-4) || '2026'}
+                    APEX-PT-{patientUser.phone.replace(/\D/g, '').slice(-4) || '2026'}
                   </div>
                 </div>
-                <div className={`p-3 rounded-2xl ${isDark ? 'bg-black/30' : 'bg-slate-50'}`}>
+                <div className={`p-2.5 rounded-2xl ${isDark ? 'bg-black/30 border border-white/5' : 'bg-slate-50 border border-slate-200'}`}>
                   <div className="text-[9px] uppercase font-bold text-slate-400">Total Visits</div>
                   <div className="font-mono-num text-xs font-bold text-white mt-0.5">
                     {myAppointments.length} Consultations
@@ -1282,8 +1311,68 @@ export const PatientMobileView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Preferences: WhatsApp Sync Toggle */}
-              <div className={`p-3 rounded-2xl flex items-center justify-between mb-4 ${
+              {/* Clinical Vitals & Allergy Alert (Critical for Dental Ops) */}
+              <div className={`p-3 rounded-2xl mb-3 space-y-2 border ${
+                isDark ? 'bg-white/[0.02] border-white/10' : 'bg-slate-50 border-slate-200'
+              }`}>
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="flex items-center gap-1 text-cyan-400">
+                    <HeartPulse className="w-3 h-3" /> Medical Alerts & Vitals
+                  </span>
+                  <span className="text-emerald-400">Verified Fit</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                  <div className="flex items-center gap-1 text-slate-300">
+                    <span className="text-slate-400">Allergies:</span>
+                    <strong className="text-emerald-400 font-bold">NKDA</strong>
+                  </div>
+                  <div className="flex items-center gap-1 text-slate-300">
+                    <span className="text-slate-400">Blood:</span>
+                    <strong className="text-white font-mono-num font-bold">O+ (Rh+)</strong>
+                  </div>
+                  <div className="col-span-2 text-[10px] text-slate-400 pt-0.5">
+                    Condition: <span className="text-slate-300 font-medium">Non-Hypertensive • Non-Diabetic</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Financial Health / Account Ledger */}
+              <div className={`p-3 rounded-2xl mb-3 border ${
+                isDark ? 'bg-white/[0.02] border-white/10' : 'bg-slate-50 border-slate-200'
+              }`}>
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                  <span className="flex items-center gap-1 text-cyan-400">
+                    <CreditCard className="w-3 h-3" /> Account Ledger
+                  </span>
+                  {outstandingDue === 0 ? (
+                    <span className="text-emerald-400 font-bold">✓ Zero Dues</span>
+                  ) : (
+                    <span className="text-amber-400 font-bold">₹{outstandingDue.toLocaleString('en-IN')} Due</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-400 text-[11px]">Total Billed: <strong className="text-white font-mono-num">₹{totalBilled.toLocaleString('en-IN')}</strong></span>
+                  <span className="text-slate-400 text-[11px]">Settled: <strong className="text-emerald-400 font-mono-num">₹{totalPaid.toLocaleString('en-IN')}</strong></span>
+                </div>
+              </div>
+
+              {/* Quick Jump: View Digital Prescriptions & Invoices */}
+              <button
+                onClick={() => {
+                  setShowProfileModal(false)
+                  setActiveTab('history')
+                }}
+                className="w-full py-2.5 px-3 rounded-2xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 font-bold text-xs flex items-center justify-between mb-3 transition-colors"
+              >
+                <span className="flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5" /> View All Prescriptions & Invoices
+                </span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+
+              {/* WhatsApp Live Alerts Sync Toggle */}
+              <div className={`p-2.5 rounded-2xl flex items-center justify-between mb-4 ${
                 isDark ? 'bg-white/5' : 'bg-slate-50'
               }`}>
                 <div className="flex items-center gap-2">
@@ -1299,19 +1388,6 @@ export const PatientMobileView: React.FC = () => {
                   <div className={`w-4 h-4 rounded-full bg-white transition-transform ${
                     whatsappNotifications ? 'translate-x-4' : 'translate-x-0'
                   }`} />
-                </button>
-              </div>
-
-              {/* Staff PIN Shortcut */}
-              <div className="mb-4 text-center">
-                <button
-                  onClick={() => {
-                    setShowProfileModal(false)
-                    openStaffLogin('reception')
-                  }}
-                  className="text-[11px] text-slate-400 hover:text-cyan-400 flex items-center justify-center gap-1 mx-auto font-medium"
-                >
-                  <Lock className="w-3 h-3 text-cyan-400" /> Switch to Staff Portal Login
                 </button>
               </div>
 

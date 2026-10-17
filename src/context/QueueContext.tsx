@@ -412,6 +412,20 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   
   // Auth state for patient
   const [patientUser, setPatientUser] = useState<PatientUser | null>(() => {
+    if (typeof window !== 'undefined' && window.location.search) {
+      try {
+        const urlParams = new URLSearchParams(window.location.search)
+        const paramPhone = urlParams.get('phone')
+        const paramName = urlParams.get('name')
+        if (paramPhone || paramName) {
+          return {
+            name: paramName || 'Valued Patient',
+            phone: paramPhone || '',
+            isLoggedIn: true
+          }
+        }
+      } catch {}
+    }
     const saved = localStorage.getItem('garix_patient_user')
     return saved ? JSON.parse(saved) : null
   })

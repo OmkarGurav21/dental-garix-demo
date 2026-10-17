@@ -825,44 +825,22 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
               </div>
 
               {/* Actions: Save, Print PDF & Send WhatsApp */}
-              <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => {
+                    if (rxMeds.length === 0) {
+                      alert('Please add at least one medication to the prescription before saving.')
+                      return
+                    }
+
+                    // 1. Save to appointment record & history
                     addPrescriptionToAppointment(patient.id, {
                       medicines: rxMeds,
                       notes: rxDoctorNotes.trim() || undefined
                     })
-                    alert('e-Prescription saved to patient record!')
-                  }}
-                  className={`w-full sm:flex-1 py-3 rounded-2xl font-bold text-xs border transition-all ${
-                    isDark 
-                      ? 'bg-white/10 hover:bg-white/15 text-white border-white/10' 
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
-                  }`}
-                >
-                  Save to Record
-                </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedRxForPdf({
-                      medicines: rxMeds,
-                      notes: rxDoctorNotes,
-                      date: new Date().toISOString().split('T')[0]
-                    })
-                    setIsPdfModalOpen(true)
-                  }}
-                  className="w-full sm:flex-1 py-3 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-400 border border-cyan-500/30 font-bold text-xs flex items-center justify-center gap-2 transition-all"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>Print / Save PDF</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
+                    // 2. Prepare WhatsApp with Direct 1-Click PDF Link
                     const url = getPrescriptionWhatsAppLink({
                       patientName: patient.patientName,
                       phone: patient.phone,
@@ -870,11 +848,45 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                       notes: rxDoctorNotes
                     })
                     window.open(url, '_blank')
+
+                    // 3. Open Clean Printable PDF Modal for instant review or printing
+                    setSelectedRxForPdf({
+                      medicines: rxMeds,
+                      notes: rxDoctorNotes,
+                      date: new Date().toISOString().split('T')[0]
+                    })
+                    setIsPdfModalOpen(true)
                   }}
-                  className="w-full sm:flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(16,185,129,0.3)] transition-all"
+                  className="w-full sm:flex-[2] py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 shadow-[0_8px_25px_rgba(6,182,212,0.35)] transition-all cursor-pointer"
                 >
                   <WhatsAppIcon className="w-4 h-4" />
-                  <span>Send via WhatsApp</span>
+                  <span>Save & Send e-Rx to Patient (PDF + WhatsApp)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (rxMeds.length === 0) {
+                      alert('Please add at least one medication first.')
+                      return
+                    }
+                    addPrescriptionToAppointment(patient.id, {
+                      medicines: rxMeds,
+                      notes: rxDoctorNotes.trim() || undefined
+                    })
+                    setSelectedRxForPdf({
+                      medicines: rxMeds,
+                      notes: rxDoctorNotes,
+                      date: new Date().toISOString().split('T')[0]
+                    })
+                    setIsPdfModalOpen(true)
+                  }}
+                  className={`w-full sm:flex-1 py-3.5 rounded-2xl border font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    isDark ? 'bg-white/5 hover:bg-white/10 text-slate-200 border-white/10' : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
+                  }`}
+                >
+                  <Printer className="w-4 h-4 text-cyan-400" />
+                  <span>Print PDF Only</span>
                 </button>
               </div>
             </div>
