@@ -75,7 +75,7 @@ class SoundEngine {
     }
   }
 
-  // 3. Called in Chair Bell ("Ding Dong! Token #XX please proceed to Operatory")
+  // 3. Called to Room Bell ("Ding Dong! Token #XX please proceed to Room")
   // Rich harmonic airport/hospital two-tone chime (F5 -> C5)
   playCalledInChair() {
     try {

@@ -32,8 +32,8 @@ export const PatientRecordsView: React.FC = () => {
   const [newDate, setNewDate] = useState<string>(getFormattedDate(-15))
   const [newPatientName, setNewPatientName] = useState('')
   const [newPhone, setNewPhone] = useState('')
-  const [newProcedure, setNewProcedure] = useState('Root Canal Treatment')
-  const [newChair, setNewChair] = useState('Operatory 1')
+  const [newProcedure, setNewProcedure] = useState(clinic.commonProcedures[0] || clinic.concerns[0]?.title || 'General Consultation')
+  const [newChair, setNewChair] = useState(clinic.chairs[0] || 'Room 1 (Consultation)')
   const [newNotes, setNewNotes] = useState('')
   const [newBilled, setNewBilled] = useState('4500')
   const [newPaid, setNewPaid] = useState('2500')
@@ -52,8 +52,8 @@ export const PatientRecordsView: React.FC = () => {
         apt.concernTitle.toLowerCase().includes(q) ||
         (apt.notes && apt.notes.toLowerCase().includes(q))
 
-      // 2. Chair Filter
-      const matchesChair = selectedChair === 'all' || apt.chair.includes(selectedChair)
+      // 2. Room Filter
+      const matchesChair = selectedChair === 'all' || apt.chair === selectedChair || apt.chair.includes(selectedChair)
 
       // 3. Date Filter
       let matchesDate = true
@@ -112,10 +112,12 @@ export const PatientRecordsView: React.FC = () => {
       notes: newNotes.trim() || undefined,
       billedAmount: Number(newBilled) || 0,
       paidAmount: Number(newPaid) || 0,
-      medicines: [
-        { name: 'Amoxicillin 500mg', dosage: '500mg', timing: '1-0-1 (After Food)', days: 5 },
-        { name: 'Ibuprofen 400mg', dosage: '400mg', timing: '1-0-1 (SOS Pain)', days: 3 }
-      ]
+      medicines: clinic.drugPresets.slice(0, 2).map(d => ({
+        name: d.name,
+        dosage: d.dosage,
+        timing: d.timing,
+        days: d.days,
+      }))
     })
 
     setShowAddPastModal(false)
@@ -261,11 +263,11 @@ export const PatientRecordsView: React.FC = () => {
           </div>
         </div>
 
-        {/* Sub-Filters: Chair & Payment Status */}
+        {/* Sub-Filters: Room & Payment Status */}
         <div className="flex flex-wrap items-center gap-4 text-xs pt-1 border-t border-white/5">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Chair:</span>
-            {['all', 'Operatory 1', 'Operatory 2', 'Operatory 3'].map(ch => (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-[10px] uppercase font-bold text-slate-400">Room:</span>
+            {['all', ...clinic.chairs].map(ch => (
               <button
                 key={ch}
                 onClick={() => setSelectedChair(ch)}
@@ -275,7 +277,7 @@ export const PatientRecordsView: React.FC = () => {
                     : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {ch === 'all' ? 'All' : ch.replace('Operatory ', 'Op ')}
+                {ch === 'all' ? 'All' : ch}
               </button>
             ))}
           </div>
@@ -377,7 +379,7 @@ export const PatientRecordsView: React.FC = () => {
                                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                                   : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                             }`}>
-                              {apt.status.replace('_', ' ')}
+                              {apt.status === 'in_chair' ? 'In Consultation' : apt.status.replace('_', ' ')}
                             </span>
                           </div>
 
@@ -537,7 +539,7 @@ export const PatientRecordsView: React.FC = () => {
 
                   <div>
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                      Operatory
+                      Consultation Room
                     </label>
                     <select
                       value={newChair}
@@ -546,23 +548,23 @@ export const PatientRecordsView: React.FC = () => {
                         isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
                       }`}
                     >
-                      <option value="Operatory 1">Operatory 1</option>
-                      <option value="Operatory 2 (Aesthetic)">Operatory 2 (Aesthetic)</option>
-                      <option value="Operatory 3 (Surgical)">Operatory 3 (Surgical)</option>
+                      {clinic.chairs.map(ch => (
+                        <option key={ch} value={ch}>{ch}</option>
+                      ))}
                     </select>
                   </div>
                 </div>
 
                 <div>
                   <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                    Procedure / Treatment Done
+                    Procedure / Visit Reason
                   </label>
                   <input
                     type="text"
                     required
                     value={newProcedure}
                     onChange={(e) => setNewProcedure(e.target.value)}
-                    placeholder="e.g. Root Canal Treatment or Zirconia Crown"
+                    placeholder="e.g. General Consultation or Follow-up"
                     className={`w-full px-3.5 py-2.5 rounded-xl text-xs outline-none ${
                       isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
                     }`}
@@ -577,7 +579,7 @@ export const PatientRecordsView: React.FC = () => {
                     rows={2}
                     value={newNotes}
                     onChange={(e) => setNewNotes(e.target.value)}
-                    placeholder="e.g. Deep cavity treated. Temporary seal placed. Healed well."
+                    placeholder="e.g. Vitals normal. Symptoms assessed and 5-day course prescribed."
                     className={`w-full p-3 rounded-xl text-xs outline-none ${
                       isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
                     }`}

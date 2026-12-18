@@ -29,45 +29,13 @@ interface PatientProfileDrawerProps {
   patient: PatientAppointment | null
 }
 
-const COMMON_DENTAL_PROCEDURES = [
-  'Routine Checkup & Consultation',
-  'Root Canal Treatment (Sitting 1)',
-  'RCT Obturation & Crown Prep',
-  'Ultrasonic Scaling & Polishing',
-  'Composite Tooth-Colored Filling',
-  'Surgical Tooth Extraction',
-  'Monolithic Zirconia Crown Delivery',
-  'Orthodontic Alignment Checkup',
-  'Deep Periodontal Curettage'
-]
-
-const DENTAL_DRUG_PRESETS = [
-  { name: 'Augmentin 625mg', dosage: '625mg', timing: '1-0-1 (After Food)', days: 5, category: 'Antibiotic' },
-  { name: 'Amoxicillin 500mg', dosage: '500mg', timing: '1-0-1 (After Food)', days: 5, category: 'Antibiotic' },
-  { name: 'Amoxicillin + Clavulanic Acid 625mg', dosage: '625mg', timing: '1-0-1 (After Food)', days: 5, category: 'Antibiotic' },
-  { name: 'Azithromycin 500mg', dosage: '500mg', timing: '1-0-0 (Before Food)', days: 3, category: 'Antibiotic' },
-  { name: 'Clindamycin 300mg', dosage: '300mg', timing: '1-0-1 (After Food)', days: 5, category: 'Antibiotic' },
-  { name: 'Metrogyl 400mg (Metronidazole)', dosage: '400mg', timing: '1-0-1 (After Food)', days: 5, category: 'Antibacterial' },
-  { name: 'Ibuprofen 400mg', dosage: '400mg', timing: '1-0-1 (After Food)', days: 3, category: 'Pain Relief' },
-  { name: 'Paracetamol 650mg (Dolo 650)', dosage: '650mg', timing: '1-1-1 (SOS Pain)', days: 3, category: 'Analgesic' },
-  { name: 'Ketorolac 10mg (Ketorol DT)', dosage: '10mg', timing: '1-0-1 (Severe Pain)', days: 2, category: 'Severe Pain' },
-  { name: 'Aceclofenac + Paracetamol (Zerodol-P)', dosage: '1 Tab', timing: '1-0-1 (After Food)', days: 3, category: 'Pain & Swelling' },
-  { name: 'Diclofenac Sodium 50mg', dosage: '50mg', timing: '1-0-1 (After Food)', days: 3, category: 'Anti-inflammatory' },
-  { name: 'Tramadol 50mg + Paracetamol', dosage: '1 Tab', timing: '1-0-1 (SOS Post-Surg)', days: 2, category: 'Severe Pain' },
-  { name: 'Chlorhexidine 0.2% Rinse (Hexidine)', dosage: '10ml', timing: 'Twice daily rinse', days: 7, category: 'Antiseptic Rinse' },
-  { name: 'Betadine 2% Oral Gargle', dosage: '10ml', timing: 'Twice daily diluted', days: 5, category: 'Antiseptic Rinse' },
-  { name: 'Pantoprazole 40mg (Pan 40)', dosage: '40mg', timing: '1-0-0 (Before Food)', days: 5, category: 'Antacid' },
-  { name: 'Omeprazole 20mg (Omez)', dosage: '20mg', timing: '1-0-0 (Before Food)', days: 5, category: 'Antacid' },
-  { name: 'Chymoral Forte (Trypsin)', dosage: '1 Tab', timing: '1-1-1 (Empty Stomach)', days: 5, category: 'Anti-edema' },
-  { name: 'Kenacort 0.1% Oral Paste', dosage: 'Small dab', timing: 'Bedtime on ulcer', days: 4, category: 'Mouth Ulcer' },
-]
-
 export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
   isOpen,
   onClose,
   patient
 }) => {
   const { 
+    clinic,
     isDark, 
     appointments, 
     addHistoricalRecord, 
@@ -77,39 +45,44 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
     recordInstallmentPayment
   } = useQueue()
 
+  const commonProcedures = clinic.commonProcedures
+  const drugPresets = clinic.drugPresets
+  const defaultMed0 = drugPresets[0] || { name: 'Paracetamol 650mg', dosage: '650mg', timing: '1-1-1 (After Food)', days: 3 }
+  const defaultMed1 = drugPresets[1] || { name: 'Augmentin 625mg', dosage: '625mg', timing: '1-0-1 (After Food)', days: 5 }
+
   const [activeTab, setActiveTab] = useState<'timeline' | 'prescription' | 'billing'>('timeline')
   
   // Past Visit Modal & Date Picker
   const [showAddPastModal, setShowAddPastModal] = useState(false)
   const [showPastDatePickerModal, setShowPastDatePickerModal] = useState(false)
   const [pastDate, setPastDate] = useState<string>(() => getFormattedDate(-30))
-  const [pastProcedure, setPastProcedure] = useState(COMMON_DENTAL_PROCEDURES[1])
-  const [pastChair, setPastChair] = useState('Operatory 1')
+  const [pastProcedure, setPastProcedure] = useState(commonProcedures[0] || 'General Consultation')
+  const [pastChair, setPastChair] = useState(clinic.chairs[0] || 'Room 1 (Consultation)')
   const [pastNotes, setPastNotes] = useState('')
-  const [pastBilled, setPastBilled] = useState<string>('3500')
-  const [pastPaid, setPastPaid] = useState<string>('2000')
+  const [pastBilled, setPastBilled] = useState<string>('2500')
+  const [pastPaid, setPastPaid] = useState<string>('1500')
 
   // e-Prescription Input State (Typeable fields as requested)
-  const [typeableDrugName, setTypeableDrugName] = useState('Augmentin 625mg')
-  const [typeableDosage, setTypeableDosage] = useState('625mg')
-  const [typeableTiming, setTypeableTiming] = useState('1-0-1 (After Food)')
-  const [typeableDays, setTypeableDays] = useState<string>('5')
+  const [typeableDrugName, setTypeableDrugName] = useState(defaultMed0.name)
+  const [typeableDosage, setTypeableDosage] = useState(defaultMed0.dosage)
+  const [typeableTiming, setTypeableTiming] = useState(defaultMed0.timing)
+  const [typeableDays, setTypeableDays] = useState<string>(String(defaultMed0.days))
   const [rxMeds, setRxMeds] = useState<PrescriptionItem[]>([
-    { name: 'Augmentin 625mg', dosage: '625mg', timing: '1-0-1 (After Food)', days: 5 },
-    { name: 'Ketorolac 10mg', dosage: '10mg', timing: '1-0-1 (SOS Pain)', days: 2 }
+    { name: defaultMed0.name, dosage: defaultMed0.dosage, timing: defaultMed0.timing, days: defaultMed0.days },
+    { name: defaultMed1.name, dosage: defaultMed1.dosage, timing: defaultMed1.timing, days: defaultMed1.days }
   ])
-  const [rxDoctorNotes, setRxDoctorNotes] = useState('Warm saline gargles 3 times daily. Avoid hard chewing on operative side.')
+  const [rxDoctorNotes, setRxDoctorNotes] = useState(clinic.defaultRxNotes)
   const [isDrugDropdownOpen, setIsDrugDropdownOpen] = useState(false)
 
   // Autocomplete drug suggestions matching typed text
   const filteredDrugSuggestions = useMemo(() => {
     const q = typeableDrugName.toLowerCase().trim()
-    if (!q) return DENTAL_DRUG_PRESETS.slice(0, 8)
-    return DENTAL_DRUG_PRESETS.filter(d => 
+    if (!q) return drugPresets.slice(0, 8)
+    return drugPresets.filter(d => 
       d.name.toLowerCase().includes(q) || 
       (d.category && d.category.toLowerCase().includes(q))
     )
-  }, [typeableDrugName])
+  }, [typeableDrugName, drugPresets])
   
   // PDF Prescription Modal State
   const [isPdfModalOpen, setIsPdfModalOpen] = useState(false)
@@ -161,8 +134,8 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
       billedAmount: Number(pastBilled) || 0,
       paidAmount: Number(pastPaid) || 0,
       medicines: [
-        { name: 'Amoxicillin 500mg', dosage: '500mg', timing: '1-0-1 (After Food)', days: 5 },
-        { name: 'Ibuprofen 400mg', dosage: '400mg', timing: '1-0-1 (After Food)', days: 3 }
+        { name: defaultMed0.name, dosage: defaultMed0.dosage, timing: defaultMed0.timing, days: defaultMed0.days },
+        { name: defaultMed1.name, dosage: defaultMed1.dosage, timing: defaultMed1.timing, days: defaultMed1.days }
       ]
     })
 
@@ -201,9 +174,9 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
       const p2 = Math.round(currentBilled * 0.3)
       const p3 = currentBilled - p1 - p2
       setCustomMilestones([
-        { installmentNumber: 1, amount: p1, status: (apt.paidAmount || 0) >= p1 ? 'paid' : 'pending', dueDate: 'Initial Sitting' },
-        { installmentNumber: 2, amount: p2, status: (apt.paidAmount || 0) >= (p1 + p2) ? 'paid' : 'pending', dueDate: 'Impression Stage' },
-        { installmentNumber: 3, amount: p3, status: (apt.paidAmount || 0) >= currentBilled ? 'paid' : 'pending', dueDate: 'Final Delivery' }
+        { installmentNumber: 1, amount: p1, status: (apt.paidAmount || 0) >= p1 ? 'paid' : 'pending', dueDate: 'Initial Consultation' },
+        { installmentNumber: 2, amount: p2, status: (apt.paidAmount || 0) >= (p1 + p2) ? 'paid' : 'pending', dueDate: 'Follow-up Stage' },
+        { installmentNumber: 3, amount: p3, status: (apt.paidAmount || 0) >= currentBilled ? 'paid' : 'pending', dueDate: 'Final Completion' }
       ])
     }
     setShowEditBillModal(true)
@@ -231,8 +204,8 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
       const p3 = total - p1 - p2
       milestones = [
         { installmentNumber: 1, amount: p1, status: 'paid', dueDate: 'Stage 1 (Down Payment 40%)' },
-        { installmentNumber: 2, amount: p2, status: 'pending', dueDate: 'Stage 2 (Core Preparation 30%)' },
-        { installmentNumber: 3, amount: p3, status: 'pending', dueDate: 'Stage 3 (Final Crown Fit 30%)' }
+        { installmentNumber: 2, amount: p2, status: 'pending', dueDate: 'Stage 2 (Follow-up Session 30%)' },
+        { installmentNumber: 3, amount: p3, status: 'pending', dueDate: 'Stage 3 (Final Completion 30%)' }
       ]
     } else {
       milestones = customMilestones
@@ -439,14 +412,14 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                               ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                               : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                         }`}>
-                          {item.status.replace('_', ' ')}
+                          {item.status === 'in_chair' ? 'In Consultation' : item.status.replace('_', ' ')}
                         </span>
                       </div>
 
                       <div className="font-extrabold text-sm mt-2">{item.concernTitle}</div>
                       <div className="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5">
                         <Stethoscope className="w-3 h-3 text-slate-400" />
-                        <span>{item.chair} • Dr. Alex Morgan</span>
+                        <span>{item.chair} • {clinic.leadDoctor.name}</span>
                       </div>
 
                       {/* Clinical Notes */}
@@ -539,9 +512,9 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <Pill className="w-4 h-4 text-cyan-400" />
-                    <h3 className="font-extrabold text-sm">Issue Dental e-Prescription</h3>
+                    <h3 className="font-extrabold text-sm">Issue Digital e-Prescription</h3>
                   </div>
-                  <span className="text-[10px] text-slate-400 font-mono-num">Dr. Alex Morgan (BDS, MDS)</span>
+                  <span className="text-[10px] text-slate-400 font-mono-num">{clinic.leadDoctor.name} ({clinic.leadDoctor.qualification})</span>
                 </div>
 
                 {/* 1. Typeable Medicine Name Input with Dropdown Suggestions */}
@@ -605,7 +578,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                       >
                         <div className="p-1.5 space-y-0.5">
                           <div className="px-2.5 py-1 text-[9px] uppercase tracking-wider font-extrabold text-slate-400">
-                            Suggested Dental Formulations ({filteredDrugSuggestions.length})
+                            Suggested Clinical Formulations ({filteredDrugSuggestions.length})
                           </div>
 
                           {filteredDrugSuggestions.map((item) => (
@@ -654,7 +627,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
 
                   {/* Quick Preset Autocomplete Chips */}
                   <div className="flex flex-wrap gap-1.5 mt-2">
-                    {DENTAL_DRUG_PRESETS.slice(0, 5).map(p => (
+                    {drugPresets.slice(0, 5).map(p => (
                       <button
                         key={p.name}
                         type="button"
@@ -1116,7 +1089,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
 
                     <div>
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                        Operatory
+                        Consultation Room
                       </label>
                       <select
                         value={pastChair}
@@ -1125,16 +1098,16 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                           isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
                         }`}
                       >
-                        <option value="Operatory 1">Operatory 1</option>
-                        <option value="Operatory 2 (Aesthetic)">Operatory 2 (Aesthetic)</option>
-                        <option value="Operatory 3 (Surgical)">Operatory 3 (Surgical)</option>
+                        {clinic.chairs.map(ch => (
+                          <option key={ch} value={ch}>{ch}</option>
+                        ))}
                       </select>
                     </div>
                   </div>
 
                   <div>
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                      Procedure / Treatment Done
+                      Procedure / Visit Reason
                     </label>
                     <select
                       value={pastProcedure}
@@ -1143,7 +1116,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                         isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
                       }`}
                     >
-                      {COMMON_DENTAL_PROCEDURES.map(p => (
+                      {commonProcedures.map(p => (
                         <option key={p} value={p}>{p}</option>
                       ))}
                     </select>
@@ -1157,7 +1130,7 @@ export const PatientProfileDrawer: React.FC<PatientProfileDrawerProps> = ({
                       rows={2}
                       value={pastNotes}
                       onChange={(e) => setPastNotes(e.target.value)}
-                      placeholder="e.g. Deep cavity treated with RCT sitting 1. Temporary Cavit seal placed."
+                      placeholder="e.g. Assessed symptoms, vitals normal. Follow-up advised in 5 days."
                       className={`w-full p-3 rounded-xl text-xs outline-none ${
                         isDark ? 'bg-black/40 border border-white/10 text-white' : 'bg-white border border-slate-200'
                       }`}

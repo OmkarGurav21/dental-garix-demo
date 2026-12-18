@@ -7,7 +7,7 @@ import {
   AlertCircle, ShieldCheck, HeartPulse,
   Ticket, FileText, HelpCircle, PhoneCall,
   Printer, Download, CreditCard, Pill,
-  Sun, Moon, X, ExternalLink, Lock
+  Sun, Moon, X, ExternalLink, Lock, Stethoscope
 } from 'lucide-react'
 import { 
   useQueue, 
@@ -21,24 +21,8 @@ import { PrescriptionPdfModal } from './PrescriptionPdfModal'
 import { 
   getPatientSelfBookingWhatsAppLink, 
   getShareTokenWhatsAppLink, 
-  WhatsAppIcon,
-  CLINIC_WHATSAPP_NUMBER 
+  WhatsAppIcon 
 } from '../../utils/whatsapp'
-
-const ToothIcon = ({ className }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <path d="M 8 3 C 5.5 3 3.5 5 3.5 7.5 C 3.5 9 4.3 10.3 5.5 11 V 18 C 5.5 19.7 6.8 21 8.5 21 C 10 21 11 20 11 18.5 V 15 H 13 V 18.5 C 13 20 14 21 15.5 21 C 17.2 21 18.5 19.7 18.5 18 V 11 C 19.7 10.3 20.5 9 20.5 7.5 C 20.5 5 18.5 3 16 3 C 14.5 3 13 4 12 5 C 11 4 9.5 3 8 3 Z" />
-  </svg>
-)
 
 export const PatientMobileView: React.FC = () => {
   const { 
@@ -234,7 +218,7 @@ export const PatientMobileView: React.FC = () => {
                 </p>
               </div>
               <div className="w-11 h-11 rounded-2xl bg-cyan-500/20 text-cyan-400 border border-cyan-400/30 flex items-center justify-center font-black text-lg">
-                <ToothIcon className="w-5 h-5" />
+                <Stethoscope className="w-5 h-5" />
               </div>
             </div>
 
@@ -331,7 +315,7 @@ export const PatientMobileView: React.FC = () => {
           } backdrop-blur-md`}>
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-400/30 flex items-center justify-center font-bold">
-                <ToothIcon className="w-4 h-4" />
+                <Stethoscope className="w-4 h-4" />
               </div>
               <div>
                 <h1 className="text-xs font-black tracking-tight leading-tight">{clinic.name}</h1>
@@ -395,7 +379,7 @@ export const PatientMobileView: React.FC = () => {
                         You're Next Up!
                       </div>
                       <div className="text-[11px] opacity-90 mt-0.5">
-                        Please head inside the reception lobby. Operatory will call you in 2 minutes.
+                        Please head inside the reception lobby. Doctor's room will call you in 2 minutes.
                       </div>
                     </div>
                   </div>
@@ -468,7 +452,7 @@ export const PatientMobileView: React.FC = () => {
                         <FileText className="w-3.5 h-3.5" /> View Prescription & Bill
                       </button>
                       <a
-                        href={`https://wa.me/${CLINIC_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Apex Dental, I just completed my visit for Token #${activeApt.tokenNumber} (${activeApt.concernTitle}). I have a follow-up question.`)}`}
+                        href={`https://wa.me/${clinic.whatsappNumber}?text=${encodeURIComponent(`Hi ${clinic.shortName}, I just completed my visit for Token #${activeApt.tokenNumber} (${activeApt.concernTitle}). I have a follow-up question.`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[10px] transition-colors"
@@ -505,9 +489,9 @@ export const PatientMobileView: React.FC = () => {
                       <div className="text-right">
                         {activeApt.date === TODAY ? (
                           <>
-                            <div className="text-[9px] text-slate-400 font-bold uppercase">Now in {activeApt.chair.split(' ')[0]}</div>
+                            <div className="text-[9px] text-slate-400 font-bold uppercase">Now in Room</div>
                             <div className="font-mono-num text-lg font-bold text-amber-400">
-                              {queueInfo.inChairPatient ? `#${queueInfo.inChairPatient.tokenNumber}` : 'Chair Open'}
+                              {queueInfo.inChairPatient ? `#${queueInfo.inChairPatient.tokenNumber}` : 'Room Open'}
                             </div>
                             <div className="text-[10px] text-slate-400 mt-1">
                               {isMyTurnNow ? (
@@ -588,7 +572,7 @@ export const PatientMobileView: React.FC = () => {
                     </div>
                     <h3 className="text-sm font-extrabold">Welcome to {clinic.name}</h3>
                     <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                      Pune's gentle, digital-first dental care. Live queue tracker eliminates waiting room anxiety.
+                      {clinic.heroDescription}
                     </p>
                     <button
                       onClick={() => setActiveTab('book')}
@@ -606,7 +590,7 @@ export const PatientMobileView: React.FC = () => {
                 >
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-cyan-200" />
-                    <span>{activeApt ? 'Book Another Visit' : 'Schedule Dental Appointment'}</span>
+                    <span>{activeApt ? 'Book Another Visit' : clinic.bookingCta}</span>
                   </div>
                   <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </button>
@@ -628,7 +612,7 @@ export const PatientMobileView: React.FC = () => {
                   <div className={`text-[11px] pt-2 border-t ${isDark ? 'border-white/5 text-slate-400' : 'border-slate-100 text-slate-600'} flex items-center justify-between`}>
                     <span>Location: {clinic.location}</span>
                     <span className="text-emerald-500 font-bold flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Operatories Open
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Clinic Open
                     </span>
                   </div>
                 </div>
@@ -639,16 +623,16 @@ export const PatientMobileView: React.FC = () => {
                     <div className="flex items-center gap-1.5 text-cyan-500 text-[10px] font-bold uppercase tracking-wider mb-1">
                       <Clock className="w-3.5 h-3.5" /> Clinic Timings
                     </div>
-                    <div className={`text-xs font-extrabold ${isDark ? 'text-white' : 'text-slate-900'}`}>10:00 AM – 8:30 PM</div>
-                    <div className={`text-[10px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Mon – Sat • Sunday by Appt</div>
+                    <div className={`text-xs font-extrabold ${isDark ? 'text-white' : 'text-slate-900'}`}>{clinic.timings}</div>
+                    <div className={`text-[10px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{clinic.timingsSub}</div>
                   </div>
 
                   <div className={`p-3.5 rounded-3xl ${isDark ? 'pebble-card-dark' : 'pebble-card-light'}`}>
                     <div className="flex items-center gap-1.5 text-emerald-500 text-[10px] font-bold uppercase tracking-wider mb-1">
-                      <ShieldCheck className="w-3.5 h-3.5" /> Gentle Promise
+                      <ShieldCheck className="w-3.5 h-3.5" /> Clinic Promise
                     </div>
-                    <div className={`text-xs font-extrabold ${isDark ? 'text-white' : 'text-slate-900'}`}>Zero-Anxiety Care</div>
-                    <div className={`text-[10px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Computerized Numbing</div>
+                    <div className={`text-xs font-extrabold ${isDark ? 'text-white' : 'text-slate-900'}`}>{clinic.carePromiseTitle}</div>
+                    <div className={`text-[10px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{clinic.carePromiseSub}</div>
                   </div>
                 </div>
               </motion.div>
@@ -668,7 +652,7 @@ export const PatientMobileView: React.FC = () => {
                 {/* Header with Step Tracker */}
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black uppercase tracking-wider text-cyan-400">
-                    Book Dental Consultation
+                    {clinic.bookingTitle}
                   </span>
                   {bookingStep !== 'concern' && (
                     <button
@@ -812,7 +796,7 @@ export const PatientMobileView: React.FC = () => {
                             2. Guaranteed Time Slot
                           </span>
                           <span className="text-[10px] text-cyan-400 font-semibold">
-                            3 Operatories Running
+                            {clinic.chairs.length} Consultation Rooms Active
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
@@ -932,7 +916,7 @@ export const PatientMobileView: React.FC = () => {
                     Clinical History & e-Prescriptions
                   </h3>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Your complete dental visit records, verified doctor notes, and digital prescriptions.
+                    Your complete clinic visit records, verified doctor notes, and digital prescriptions.
                   </p>
                 </div>
 
@@ -973,7 +957,7 @@ export const PatientMobileView: React.FC = () => {
                                 ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
                                 : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                           }`}>
-                            {apt.status === 'completed' ? 'Completed' : apt.status === 'in_chair' ? 'In Chair' : 'Upcoming'}
+                            {apt.status === 'completed' ? 'Completed' : apt.status === 'in_chair' ? 'In Consultation' : 'Upcoming'}
                           </span>
                         </div>
 
@@ -1067,11 +1051,11 @@ export const PatientMobileView: React.FC = () => {
                     Patient Support & Concierge
                   </h3>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Need assistance or experiencing dental emergency? We are here to help.
+                    Need assistance or experiencing urgent symptoms? We are here to help.
                   </p>
                 </div>
 
-                {/* Severe Toothache Emergency Banner */}
+                {/* Urgent Medical Symptoms Emergency Banner */}
                 <div className={`p-4 rounded-3xl border flex items-center justify-between ${
                   isDark 
                     ? 'bg-rose-500/10 border-rose-500/30 text-rose-200' 
@@ -1082,12 +1066,12 @@ export const PatientMobileView: React.FC = () => {
                       <AlertCircle className="w-5 h-5" />
                     </div>
                     <div>
-                      <div className="text-xs font-bold leading-tight">Severe Toothache or Trauma?</div>
-                      <div className="text-[10px] opacity-80 mt-0.5">Direct emergency line to duty dentist</div>
+                      <div className="text-xs font-bold leading-tight">{clinic.emergencyBanner.title}</div>
+                      <div className="text-[10px] opacity-80 mt-0.5">{clinic.emergencyBanner.subtitle}</div>
                     </div>
                   </div>
                   <a
-                    href={`tel:+918329650472`}
+                    href={`tel:${clinic.phone.replace(/\s+/g, '')}`}
                     className="text-[10px] font-bold px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white shrink-0 flex items-center gap-1 transition-colors"
                   >
                     <PhoneCall className="w-3 h-3" /> Call Desk
@@ -1105,12 +1089,12 @@ export const PatientMobileView: React.FC = () => {
                       <WhatsAppIcon className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold">Apex Dental WhatsApp Concierge</h4>
+                      <h4 className="text-xs font-bold">{clinic.shortName} WhatsApp Concierge</h4>
                       <p className="text-[10px] opacity-80">Instant replies during clinic hours</p>
                     </div>
                   </div>
                   <a
-                    href={`https://wa.me/${CLINIC_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Apex Dental, I am ${patientUser.name}. I need help with my appointment/treatment.`)}`}
+                    href={`https://wa.me/${clinic.whatsappNumber}?text=${encodeURIComponent(`Hi ${clinic.name}, I am ${patientUser.name}. I need help with my appointment/consultation.`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition-colors shadow-xs"
@@ -1126,10 +1110,10 @@ export const PatientMobileView: React.FC = () => {
                       <MapPin className="w-4 h-4 text-cyan-400" />
                       <span className="text-xs font-bold">Clinic Address</span>
                     </div>
-                    <span className="text-[10px] text-cyan-400 font-bold">Pune, MH</span>
+                    <span className="text-[10px] text-cyan-400 font-bold">{clinic.location}</span>
                   </div>
                   <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Apex Dental Studio, 3rd Floor, Metro Vista, Fergusson College Road, Shivajinagar, Pune 411005
+                    {clinic.fullAddress}
                   </p>
                   <a
                     href="https://maps.google.com"
@@ -1300,7 +1284,7 @@ export const PatientMobileView: React.FC = () => {
                 <div className={`p-2.5 rounded-2xl ${isDark ? 'bg-black/30 border border-white/5' : 'bg-slate-50 border border-slate-200'}`}>
                   <div className="text-[9px] uppercase font-bold text-slate-400">Clinical UHID</div>
                   <div className="font-mono-num text-xs font-bold text-cyan-400 mt-0.5">
-                    APEX-PT-{patientUser.phone.replace(/\D/g, '').slice(-4) || '2026'}
+                    {clinic.uhidPrefix}-{patientUser.phone.replace(/\D/g, '').slice(-4) || '2026'}
                   </div>
                 </div>
                 <div className={`p-2.5 rounded-2xl ${isDark ? 'bg-black/30 border border-white/5' : 'bg-slate-50 border border-slate-200'}`}>
@@ -1311,7 +1295,7 @@ export const PatientMobileView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Clinical Vitals & Allergy Alert (Critical for Dental Ops) */}
+              {/* Clinical Vitals & Allergy Alert (Critical for Clinical Ops) */}
               <div className={`p-3 rounded-2xl mb-3 space-y-2 border ${
                 isDark ? 'bg-white/[0.02] border-white/10' : 'bg-slate-50 border-slate-200'
               }`}>

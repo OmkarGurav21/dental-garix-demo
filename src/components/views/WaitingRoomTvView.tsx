@@ -1,23 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Volume2, Sparkles, MapPin, CheckCircle, Clock } from 'lucide-react'
+import { Volume2, Sparkles, MapPin, CheckCircle, Clock, Stethoscope } from 'lucide-react'
 import { useQueue } from '../../context/QueueContext'
 import { sound } from '../../utils/soundEngine'
 
-const ToothIcon = ({ className }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <path d="M 8 3 C 5.5 3 3.5 5 3.5 7.5 C 3.5 9 4.3 10.3 5.5 11 V 18 C 5.5 19.7 6.8 21 8.5 21 C 10 21 11 20 11 18.5 V 15 H 13 V 18.5 C 13 20 14 21 15.5 21 C 17.2 21 18.5 19.7 18.5 18 V 11 C 19.7 10.3 20.5 9 20.5 7.5 C 20.5 5 18.5 3 16 3 C 14.5 3 13 4 12 5 C 11 4 9.5 3 8 3 Z" />
-  </svg>
-)
 export const WaitingRoomTvView: React.FC = () => {
   const { clinic, isDark, appointments, currentToken, activeAppointment, chairs } = useQueue()
   const [time, setTime] = useState<string>('')
@@ -56,13 +42,13 @@ export const WaitingRoomTvView: React.FC = () => {
       }`}>
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-extrabold text-xl shadow-md border border-cyan-400/30">
-            <ToothIcon className="w-6 h-6" />
+            <Stethoscope className="w-6 h-6" />
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight">{clinic.name}</h1>
             <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
               <MapPin className="w-3.5 h-3.5 text-cyan-400" />
-              Live Operatory Display • Please watch your token
+              Live Clinic Display • Please watch your token
             </p>
           </div>
         </div>
@@ -95,7 +81,7 @@ export const WaitingRoomTvView: React.FC = () => {
             {/* Top Luminous Badge */}
             <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-400 text-xs font-extrabold tracking-widest uppercase mb-4 shadow-sm">
               <Volume2 className="w-4 h-4 animate-bounce" />
-              Now Serving in Operatory
+              Now Serving in Consultation Room
             </div>
 
             <div className="text-sm uppercase tracking-widest text-slate-400 font-semibold">Active Patient Token</div>
@@ -111,7 +97,7 @@ export const WaitingRoomTvView: React.FC = () => {
               #{currentToken}
             </motion.div>
 
-            {/* 3 Operatory Live Concurrent Display */}
+            {/* Live Concurrent Consultation Room Display */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
               {chairs.map(ch => {
                 const chairInChair = appointments.find(a => a.chair === ch && a.status === 'in_chair')
@@ -128,7 +114,7 @@ export const WaitingRoomTvView: React.FC = () => {
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
-                        {ch.split(' ')[0]} {ch.includes('2') ? '(Aesthetic)' : ch.includes('3') ? '(Surgical)' : '(General)'}
+                        {ch}
                       </span>
                       <span className={`w-2 h-2 rounded-full ${chairInChair ? 'bg-cyan-400 animate-pulse' : 'bg-slate-500'}`} />
                     </div>

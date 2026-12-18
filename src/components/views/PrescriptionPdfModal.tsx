@@ -1,8 +1,8 @@
 import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Printer, Download, X, ShieldCheck, CheckCircle2 } from 'lucide-react'
+import { Printer, Download, X, ShieldCheck, CheckCircle2, Stethoscope } from 'lucide-react'
 import { PatientAppointment, PrescriptionItem, useQueue } from '../../context/QueueContext'
-import { WhatsAppIcon, getPrescriptionWhatsAppLink, CLINIC_WHATSAPP_NUMBER } from '../../utils/whatsapp'
+import { WhatsAppIcon, getPrescriptionWhatsAppLink, getAppBaseUrl } from '../../utils/whatsapp'
 
 interface PrescriptionPdfModalProps {
   isOpen: boolean
@@ -56,7 +56,7 @@ export const PrescriptionPdfModal: React.FC<PrescriptionPdfModalProps> = ({
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
               <h3 className="text-xs font-black uppercase tracking-wider text-slate-200">
-                Official Digital Dental Prescription (e-Rx)
+                Official Digital Prescription (e-Rx)
               </h3>
             </div>
 
@@ -108,7 +108,7 @@ export const PrescriptionPdfModal: React.FC<PrescriptionPdfModalProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-cyan-600 text-white flex items-center justify-center font-black text-sm">
-                    🦷
+                    <Stethoscope className="w-4 h-4" />
                   </div>
                   <div>
                     <h1 className="text-lg font-black tracking-tight text-slate-900 uppercase leading-none">
@@ -120,15 +120,15 @@ export const PrescriptionPdfModal: React.FC<PrescriptionPdfModalProps> = ({
                   </div>
                 </div>
                 <p className="text-[10px] text-slate-500 mt-1">
-                  {clinic.location} • Reg No: MH-DEN-2024-884
+                  {clinic.location} • Reg No: {clinic.regNumber}
                 </p>
               </div>
 
               <div className="text-right">
                 <div className="font-extrabold text-sm text-slate-900">{resolvedDoctorName}</div>
-                <div className="text-[11px] font-semibold text-cyan-700">{clinic.leadDoctor.qualification || 'B.D.S., M.D.S. (Prosthodontics)'}</div>
-                <div className="text-[10px] text-slate-500 mt-0.5 font-mono">D.C.I. Reg: #48921-A</div>
-                <div className="text-[10px] font-bold text-slate-600 mt-0.5">Emergency Line: +91 83296 50472</div>
+                <div className="text-[11px] font-semibold text-cyan-700">{clinic.leadDoctor.qualification}</div>
+                <div className="text-[10px] text-slate-500 mt-0.5 font-mono">{clinic.leadDoctor.regLabel}</div>
+                <div className="text-[10px] font-bold text-slate-600 mt-0.5">Clinic Helpline: {clinic.phone}</div>
               </div>
             </div>
 
@@ -215,17 +215,17 @@ export const PrescriptionPdfModal: React.FC<PrescriptionPdfModalProps> = ({
               <div className="text-[9.5px] text-slate-500 space-y-0.5">
                 <div className="flex items-center gap-1 text-emerald-700 font-bold">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Apex Dental System Digitally Verified E-Prescription</span>
+                  <span>{clinic.name} Digitally Verified E-Prescription</span>
                 </div>
-                <div>Take all medications strictly as directed. Do not self-stop antibiotic cycles.</div>
-                <div>Official Clinic Desk: +91 83296 50472 • https://dental.garix.in</div>
+                <div>Take all medications strictly as directed. Complete full prescribed course.</div>
+                <div>Official Clinic Desk: {clinic.phone} • {getAppBaseUrl()}</div>
               </div>
 
               <div className="text-right">
                 <div className="inline-block text-center border-t border-slate-800 pt-1 min-w-[130px]">
                   <div className="font-serif italic font-bold text-xs text-slate-900">{resolvedDoctorName}</div>
                   <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">
-                    Treating Dental Surgeon
+                    {clinic.leadDoctor.signoffTitle}
                   </div>
                 </div>
               </div>

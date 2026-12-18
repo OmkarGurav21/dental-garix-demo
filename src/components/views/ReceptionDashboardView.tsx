@@ -70,7 +70,7 @@ export const ReceptionDashboardView: React.FC = () => {
   const filtered = dateAppointments.filter(a => {
     const matchesSearch = a.patientName.toLowerCase().includes(search.toLowerCase()) || 
                           a.tokenNumber.toString().includes(search)
-    const matchesChair = filterChair === 'all' || a.chair.includes(filterChair)
+    const matchesChair = filterChair === 'all' || a.chair === filterChair || a.chair.includes(filterChair)
     return matchesSearch && matchesChair
   }).sort((a, b) => timeToMinutes(a.timeSlot) - timeToMinutes(b.timeSlot))
 
@@ -304,11 +304,11 @@ export const ReceptionDashboardView: React.FC = () => {
       {/* Juicelab Inspired Glowing Metric Cards (Dynamic for Selected Day) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         
-        {/* Card 1: Currently In Chair */}
+        {/* Card 1: Currently In Consultation */}
         <div className={`p-5 rounded-[32px] relative overflow-hidden transition-all ${isDark ? 'glass-panel-dark' : 'glass-panel-light'}`}>
           <div className="flex items-center justify-between text-slate-400 mb-3">
             <span className="text-xs font-bold uppercase tracking-wider">
-              {isToday ? 'Active Token (Chair)' : 'Scheduled / Peak'}
+              {isToday ? 'Active Token (Room)' : 'Scheduled / Peak'}
             </span>
             <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold">
               <Activity className="w-4 h-4" />
@@ -321,7 +321,7 @@ export const ReceptionDashboardView: React.FC = () => {
             {isToday ? (
               <>
                 <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                Operatory Active (In Consultation)
+                Room Active (In Consultation)
               </>
             ) : isPast ? (
               <span>Historical Visit Log</span>
@@ -365,10 +365,10 @@ export const ReceptionDashboardView: React.FC = () => {
           </div>
         </div>
 
-        {/* Card 4: Chair Efficiency */}
+        {/* Card 4: Room Utilization */}
         <div className={`p-5 rounded-[32px] relative overflow-hidden transition-all ${isDark ? 'glass-panel-dark' : 'glass-panel-light'}`}>
           <div className="flex items-center justify-between text-slate-400 mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider">Operatory Health</span>
+            <span className="text-xs font-bold uppercase tracking-wider">Clinic Utilization</span>
             <div className="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold">
               <Sparkles className="w-4 h-4" />
             </div>
@@ -377,7 +377,7 @@ export const ReceptionDashboardView: React.FC = () => {
             {isToday ? '94.2%' : isPast ? '91.8%' : 'Planned'}
           </div>
           <div className="text-xs text-slate-400 mt-2">
-            3 Operatories Running
+            {clinic.chairs.length} Consultation Rooms Active
           </div>
         </div>
 
@@ -403,8 +403,8 @@ export const ReceptionDashboardView: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            {['all', 'Operatory 1', 'Operatory 2', 'Operatory 3'].map((ch) => (
+          <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+            {['all', ...clinic.chairs].map((ch) => (
               <button
                 key={ch}
                 onClick={() => setFilterChair(ch)}
@@ -414,7 +414,7 @@ export const ReceptionDashboardView: React.FC = () => {
                     : isDark ? 'bg-white/5 text-slate-400 hover:text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                {ch === 'all' ? 'All Chairs' : ch}
+                {ch === 'all' ? 'All Rooms' : ch}
               </button>
             ))}
           </div>
@@ -428,7 +428,7 @@ export const ReceptionDashboardView: React.FC = () => {
             <div className="col-span-1">Token</div>
             <div className="col-span-2">Patient Info</div>
             <div className="col-span-2">Concern / Symptom</div>
-            <div className="col-span-2">Operatory & Slot</div>
+            <div className="col-span-2">Room & Slot</div>
             <div className="col-span-2 text-center">Status</div>
             <div className="col-span-3 text-right">Actions (Protected)</div>
           </div>
@@ -523,7 +523,7 @@ export const ReceptionDashboardView: React.FC = () => {
                     {isInChair && (
                       <span className="w-full xl:w-auto text-center inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl text-[11px] font-black tracking-wide uppercase bg-cyan-500/20 text-cyan-400 border border-cyan-400/40 shadow-xs">
                         <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-                        In Chair Now
+                        In Consultation
                       </span>
                     )}
                     {isWaiting && (
@@ -578,7 +578,7 @@ export const ReceptionDashboardView: React.FC = () => {
                         onClick={() => setPendingAction({ type: 'call_in_chair', appointment: item })}
                         className="flex-1 xl:flex-none px-4 py-2 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
                       >
-                        <Play className="w-3.5 h-3.5 fill-current" /> Call Chair
+                        <Play className="w-3.5 h-3.5 fill-current" /> Call Patient
                       </button>
                     )}
 
@@ -666,7 +666,7 @@ export const ReceptionDashboardView: React.FC = () => {
               {pendingAction.type === 'call_in_chair' && (
                 <div className="space-y-2">
                   <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                    Are you sure you want to call <strong className="text-cyan-500 font-bold">Token #{pendingAction.appointment.tokenNumber} ({pendingAction.appointment.patientName})</strong> into the chair?
+                    Are you sure you want to call <strong className="text-cyan-500 font-bold">Token #{pendingAction.appointment.tokenNumber} ({pendingAction.appointment.patientName})</strong> into <strong className="text-cyan-500">{pendingAction.appointment.chair}</strong>?
                   </p>
                   <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                     This will update the waiting room TV board and broadcast token #{pendingAction.appointment.tokenNumber}.
@@ -680,7 +680,7 @@ export const ReceptionDashboardView: React.FC = () => {
                     Finish treatment session for <strong className="text-emerald-500 font-bold">Token #{pendingAction.appointment.tokenNumber} ({pendingAction.appointment.patientName})</strong>?
                   </p>
                   <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    This will mark the operatory chair ready for the next patient.
+                    This will mark the consultation room ready for the next patient.
                   </p>
                 </div>
               )}
@@ -830,7 +830,7 @@ export const ReceptionDashboardView: React.FC = () => {
                   id: c.id,
                   label: c.title,
                   badge: c.duration,
-                  sublabel: `${c.chair} • Dr. Alex Morgan`,
+                  sublabel: `${c.chair} • ${clinic.leadDoctor.name}`,
                 }))}
                 isDark={isDark}
               />

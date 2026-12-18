@@ -217,7 +217,7 @@ export const StaffLoginModal: React.FC = () => {
                 }`}
               >
                 <span>👨‍⚕️</span>
-                <span className="truncate">Dr. Patil</span>
+                <span className="truncate">{clinic.leadDoctor.name}</span>
               </button>
 
               <button

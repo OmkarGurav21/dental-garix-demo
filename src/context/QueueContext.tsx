@@ -195,211 +195,223 @@ const TODAY = getFormattedDate(0)
 const YESTERDAY = getFormattedDate(-1)
 const TOMORROW = getFormattedDate(1)
 
-const initialAppointments: PatientAppointment[] = [
-  // ── Longitudinal Past History (For Patient Profile & History Demos) ──
-  {
-    id: 'hist-rohan-1',
-    tokenNumber: 0,
-    patientName: 'Rohan Deshmukh',
-    phone: '+91 98220 14589',
-    concernId: 'toothache',
-    concernTitle: 'Root Canal Treatment (Sitting 1)',
-    chair: 'Operatory 1',
-    date: getFormattedDate(-75),
-    timeSlot: '11:00 AM',
-    status: 'completed',
-    createdAt: '10:50 AM',
-    estimatedWaitMinutes: 0,
-    isHistorical: true,
-    notes: 'Deep caries in lower left molar (tooth 36). Pulp exposure. Extirpated necrotic tissue, irrigated with NaOCl, temporary Cavit seal placed.',
-    billedAmount: 4500,
-    paidAmount: 2500,
-    prescription: {
-      medicines: [
-        { name: 'Amoxicillin 500mg', dosage: '500mg', timing: '1-0-1 (After Food)', days: 5 },
-        { name: 'Ibuprofen 400mg', dosage: '400mg', timing: '1-0-1 (SOS Pain)', days: 3 },
-      ],
-      notes: 'Take medicines after meals. Avoid chewing hard items on left quadrant.',
-      issuedAt: getFormattedDate(-75),
-      doctorName: 'Dr. Alex Morgan',
-    }
-  },
-  {
-    id: 'hist-rohan-2',
-    tokenNumber: 0,
-    patientName: 'Rohan Deshmukh',
-    phone: '+91 98220 14589',
-    concernId: 'toothache',
-    concernTitle: 'Crown Prep & Digital Intraoral Scan',
-    chair: 'Operatory 1',
-    date: getFormattedDate(-40),
-    timeSlot: '04:00 PM',
-    status: 'completed',
-    createdAt: '03:45 PM',
-    estimatedWaitMinutes: 0,
-    isHistorical: true,
-    notes: 'Obturation successful. Tooth #36 prepared for monolithic Zirconia crown. Digital 3D CAD/CAM scan sent to lab. Shade: A2.',
-    billedAmount: 6000,
-    paidAmount: 6000,
-    prescription: {
-      medicines: [
-        { name: 'Chlorhexidine 0.2% Rinse', dosage: '10ml', timing: 'Twice daily', days: 7 }
-      ],
-      notes: 'Gentle warm saline rinses starting tomorrow morning.',
-      issuedAt: getFormattedDate(-40),
-      doctorName: 'Dr. Alex Morgan',
-    }
-  },
-  {
-    id: 'hist-pooja-1',
-    tokenNumber: 0,
-    patientName: 'Pooja Kulkarni',
-    phone: '+91 94230 77120',
-    concernId: 'cleaning',
-    concernTitle: 'Full Mouth Ultrasonic Scaling & Polishing',
-    chair: 'Operatory 2 (Aesthetic)',
-    date: getFormattedDate(-90),
-    timeSlot: '02:30 PM',
-    status: 'completed',
-    createdAt: '02:15 PM',
-    estimatedWaitMinutes: 0,
-    isHistorical: true,
-    notes: 'Grade II calculus present on lingual surfaces of lower anteriors. Thorough subgingival scaling & air-polishing completed. Enamel smooth.',
-    billedAmount: 2200,
-    paidAmount: 2200,
-  },
-  // ── Yesterday (Completed records for past history audit) ──
-  {
-    id: 'apt-y1',
-    tokenNumber: 28,
-    patientName: 'Kunal Deshpande',
-    phone: '+91 98224 88310',
-    concernId: 'toothache',
-    concernTitle: 'Toothache & Sensitivity',
-    chair: 'Operatory 1',
-    date: YESTERDAY,
-    timeSlot: '04:30 PM',
-    status: 'completed',
-    createdAt: '04:15 PM',
-    estimatedWaitMinutes: 0,
-  },
-  {
-    id: 'apt-y2',
-    tokenNumber: 29,
-    patientName: 'Meera Rajput',
-    phone: '+91 97650 11980',
-    concernId: 'cleaning',
-    concernTitle: 'Cleaning & Yellow Stains',
-    chair: 'Operatory 2 (Aesthetic)',
-    date: YESTERDAY,
-    timeSlot: '05:15 PM',
-    status: 'completed',
-    createdAt: '05:00 PM',
-    estimatedWaitMinutes: 0,
-  },
+const buildInitialAppointments = (clinic: ClinicConfig): PatientAppointment[] => {
+  const c0 = clinic.concerns[0]
+  const c1 = clinic.concerns[1] || c0
+  const c2 = clinic.concerns[2] || c0
+  const c3 = clinic.concerns[3] || c0
+  const c4 = clinic.concerns[4] || c0
+  const c5 = clinic.concerns[5] || c0
+  const med0 = clinic.drugPresets[0] || { name: 'Paracetamol 650mg', dosage: '650mg', timing: '1-1-1 (After Food)', days: 3 }
+  const med1 = clinic.drugPresets[1] || { name: 'Augmentin 625mg', dosage: '625mg', timing: '1-0-1 (After Food)', days: 5 }
+  const med2 = clinic.drugPresets[2] || { name: 'Pantoprazole 40mg', dosage: '40mg', timing: '1-0-0 (Before Breakfast)', days: 5 }
 
-  // ── Today's Active Live Queue ──
-  {
-    id: 'apt-1',
-    tokenNumber: 12,
-    patientName: 'Rohan Deshmukh',
-    phone: '+91 98220 14589',
-    concernId: 'toothache',
-    concernTitle: 'Toothache & Sensitivity',
-    chair: 'Operatory 1',
-    date: TODAY,
-    timeSlot: '10:00 AM',
-    status: 'in_chair',
-    createdAt: '09:40 AM',
-    estimatedWaitMinutes: 0,
-  },
-  {
-    id: 'apt-2',
-    tokenNumber: 13,
-    patientName: 'Pooja Kulkarni',
-    phone: '+91 94230 77120',
-    concernId: 'cleaning',
-    concernTitle: 'Cleaning & Yellow Stains',
-    chair: 'Operatory 2 (Aesthetic)',
-    date: TODAY,
-    timeSlot: '10:30 AM',
-    status: 'waiting',
-    createdAt: '10:15 AM',
-    estimatedWaitMinutes: 8,
-  },
-  {
-    id: 'apt-3',
-    tokenNumber: 14,
-    patientName: 'Vikram Joshi',
-    phone: '+91 98501 32984',
-    concernId: 'checkup',
-    concernTitle: 'Routine Checkup & Consultation',
-    chair: 'Operatory 1',
-    date: TODAY,
-    timeSlot: '10:45 AM',
-    status: 'waiting',
-    createdAt: '10:25 AM',
-    estimatedWaitMinutes: 20,
-  },
-  {
-    id: 'apt-4',
-    tokenNumber: 15,
-    patientName: 'Neha Shinde',
-    phone: '+91 97644 89201',
-    concernId: 'braces',
-    concernTitle: 'Crooked Teeth & Alignment',
-    chair: 'Operatory 1',
-    date: TODAY,
-    timeSlot: '11:15 AM',
-    status: 'confirmed',
-    createdAt: '09:00 AM',
-    estimatedWaitMinutes: 45,
-  },
-  {
-    id: 'apt-5',
-    tokenNumber: 16,
-    patientName: 'Amitabh Sen',
-    phone: '+91 99211 44029',
-    concernId: 'missing',
-    concernTitle: 'Missing Tooth / Replacement',
-    chair: 'Operatory 3 (Surgical)',
-    date: TODAY,
-    timeSlot: '11:45 AM',
-    status: 'confirmed',
-    createdAt: '09:15 AM',
-    estimatedWaitMinutes: 75,
-  },
+  return [
+    // ── Longitudinal Past History (For Patient Profile & History Demos) ──
+    {
+      id: 'hist-rohan-1',
+      tokenNumber: 0,
+      patientName: 'Rohan Deshmukh',
+      phone: '+91 98220 14589',
+      concernId: c0.id,
+      concernTitle: clinic.commonProcedures[0] || c0.title,
+      chair: c0.chair,
+      date: getFormattedDate(-75),
+      timeSlot: '11:00 AM',
+      status: 'completed',
+      createdAt: '10:50 AM',
+      estimatedWaitMinutes: 0,
+      isHistorical: true,
+      notes: 'Detailed clinical evaluation completed. Vitals stable (BP 120/80 mmHg). Started on initial 5-day medical course with follow-up advised.',
+      billedAmount: 2500,
+      paidAmount: 1500,
+      prescription: {
+        medicines: [
+          { name: med1.name, dosage: med1.dosage, timing: med1.timing, days: med1.days },
+          { name: med0.name, dosage: med0.dosage, timing: med0.timing, days: med0.days },
+        ],
+        notes: clinic.defaultRxNotes,
+        issuedAt: getFormattedDate(-75),
+        doctorName: clinic.leadDoctor.name,
+      }
+    },
+    {
+      id: 'hist-rohan-2',
+      tokenNumber: 0,
+      patientName: 'Rohan Deshmukh',
+      phone: '+91 98220 14589',
+      concernId: c2.id,
+      concernTitle: clinic.commonProcedures[1] || c2.title,
+      chair: c2.chair,
+      date: getFormattedDate(-40),
+      timeSlot: '04:00 PM',
+      status: 'completed',
+      createdAt: '03:45 PM',
+      estimatedWaitMinutes: 0,
+      isHistorical: true,
+      notes: 'Follow-up review completed. Symptoms resolved satisfactorily and diagnostic parameters within normal limits.',
+      billedAmount: 1800,
+      paidAmount: 1800,
+      prescription: {
+        medicines: [
+          { name: med2.name, dosage: med2.dosage, timing: med2.timing, days: med2.days }
+        ],
+        notes: 'Continue maintenance care and stay well hydrated.',
+        issuedAt: getFormattedDate(-40),
+        doctorName: clinic.leadDoctor.name,
+      }
+    },
+    {
+      id: 'hist-pooja-1',
+      tokenNumber: 0,
+      patientName: 'Pooja Kulkarni',
+      phone: '+91 94230 77120',
+      concernId: c3.id,
+      concernTitle: clinic.commonProcedures[3] || c3.title,
+      chair: c3.chair,
+      date: getFormattedDate(-90),
+      timeSlot: '02:30 PM',
+      status: 'completed',
+      createdAt: '02:15 PM',
+      estimatedWaitMinutes: 0,
+      isHistorical: true,
+      notes: 'Outpatient session completed smoothly without discomfort. Post-visit care instructions shared on WhatsApp.',
+      billedAmount: 2200,
+      paidAmount: 2200,
+    },
+    // ── Yesterday (Completed records for past history audit) ──
+    {
+      id: 'apt-y1',
+      tokenNumber: 28,
+      patientName: 'Kunal Deshpande',
+      phone: '+91 98224 88310',
+      concernId: c0.id,
+      concernTitle: c0.title,
+      chair: c0.chair,
+      date: YESTERDAY,
+      timeSlot: '04:30 PM',
+      status: 'completed',
+      createdAt: '04:15 PM',
+      estimatedWaitMinutes: 0,
+    },
+    {
+      id: 'apt-y2',
+      tokenNumber: 29,
+      patientName: 'Meera Rajput',
+      phone: '+91 97650 11980',
+      concernId: c3.id,
+      concernTitle: c3.title,
+      chair: c3.chair,
+      date: YESTERDAY,
+      timeSlot: '05:15 PM',
+      status: 'completed',
+      createdAt: '05:00 PM',
+      estimatedWaitMinutes: 0,
+    },
 
-  // ── Tomorrow (Upcoming Advance Bookings) ──
-  {
-    id: 'apt-t1',
-    tokenNumber: 1,
-    patientName: 'Shruti Gokhale',
-    phone: '+91 98901 55670',
-    concernId: 'braces',
-    concernTitle: 'Crooked Teeth & Alignment',
-    chair: 'Operatory 1',
-    date: TOMORROW,
-    timeSlot: '10:15 AM',
-    status: 'confirmed',
-    createdAt: '02:00 PM',
-    estimatedWaitMinutes: 0,
-  },
-  {
-    id: 'apt-t2',
-    tokenNumber: 2,
-    patientName: 'Tanmay Salunkhe',
-    phone: '+91 98230 44901',
-    concernId: 'missing',
-    concernTitle: 'Missing Tooth / Replacement',
-    chair: 'Operatory 3 (Surgical)',
-    date: TOMORROW,
-    timeSlot: '11:00 AM',
-    status: 'confirmed',
-    createdAt: '03:10 PM',
-    estimatedWaitMinutes: 0,
-  }
-]
+    // ── Today's Active Live Queue ──
+    {
+      id: 'apt-1',
+      tokenNumber: 12,
+      patientName: 'Rohan Deshmukh',
+      phone: '+91 98220 14589',
+      concernId: c0.id,
+      concernTitle: c0.title,
+      chair: c0.chair,
+      date: TODAY,
+      timeSlot: '10:00 AM',
+      status: 'in_chair',
+      createdAt: '09:40 AM',
+      estimatedWaitMinutes: 0,
+    },
+    {
+      id: 'apt-2',
+      tokenNumber: 13,
+      patientName: 'Pooja Kulkarni',
+      phone: '+91 94230 77120',
+      concernId: c3.id,
+      concernTitle: c3.title,
+      chair: c3.chair,
+      date: TODAY,
+      timeSlot: '10:30 AM',
+      status: 'waiting',
+      createdAt: '10:15 AM',
+      estimatedWaitMinutes: 8,
+    },
+    {
+      id: 'apt-3',
+      tokenNumber: 14,
+      patientName: 'Vikram Joshi',
+      phone: '+91 98501 32984',
+      concernId: c2.id,
+      concernTitle: c2.title,
+      chair: c2.chair,
+      date: TODAY,
+      timeSlot: '10:45 AM',
+      status: 'waiting',
+      createdAt: '10:25 AM',
+      estimatedWaitMinutes: 20,
+    },
+    {
+      id: 'apt-4',
+      tokenNumber: 15,
+      patientName: 'Neha Shinde',
+      phone: '+91 97644 89201',
+      concernId: c1.id,
+      concernTitle: c1.title,
+      chair: c1.chair,
+      date: TODAY,
+      timeSlot: '11:15 AM',
+      status: 'confirmed',
+      createdAt: '09:00 AM',
+      estimatedWaitMinutes: 45,
+    },
+    {
+      id: 'apt-5',
+      tokenNumber: 16,
+      patientName: 'Amitabh Sen',
+      phone: '+91 99211 44029',
+      concernId: c4.id,
+      concernTitle: c4.title,
+      chair: c4.chair,
+      date: TODAY,
+      timeSlot: '11:45 AM',
+      status: 'confirmed',
+      createdAt: '09:15 AM',
+      estimatedWaitMinutes: 75,
+    },
+
+    // ── Tomorrow (Upcoming Advance Bookings) ──
+    {
+      id: 'apt-t1',
+      tokenNumber: 1,
+      patientName: 'Shruti Gokhale',
+      phone: '+91 98901 55670',
+      concernId: c5.id,
+      concernTitle: c5.title,
+      chair: c5.chair,
+      date: TOMORROW,
+      timeSlot: '10:15 AM',
+      status: 'confirmed',
+      createdAt: '02:00 PM',
+      estimatedWaitMinutes: 0,
+    },
+    {
+      id: 'apt-t2',
+      tokenNumber: 2,
+      patientName: 'Tanmay Salunkhe',
+      phone: '+91 98230 44901',
+      concernId: c4.id,
+      concernTitle: c4.title,
+      chair: c4.chair,
+      date: TOMORROW,
+      timeSlot: '11:00 AM',
+      status: 'confirmed',
+      createdAt: '03:10 PM',
+      estimatedWaitMinutes: 0,
+    }
+  ]
+}
 
 export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [clinic] = useState<ClinicConfig>(getClinicConfig())
@@ -477,9 +489,10 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setActiveView(view)
   }
 
+  const storageKey = `garix_clinic_queue_v5_${clinic.id}`
   const [appointments, setAppointments] = useState<PatientAppointment[]>(() => {
-    const saved = localStorage.getItem('garix_dental_queue_v4')
-    return saved ? JSON.parse(saved) : initialAppointments
+    const saved = localStorage.getItem(storageKey)
+    return saved ? JSON.parse(saved) : buildInitialAppointments(clinic)
   })
   const [currentToken, setCurrentToken] = useState<number>(12)
 
@@ -522,8 +535,8 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [])
 
   useEffect(() => {
-    localStorage.setItem('garix_dental_queue_v4', JSON.stringify(appointments))
-  }, [appointments])
+    localStorage.setItem(storageKey, JSON.stringify(appointments))
+  }, [appointments, storageKey])
 
   useEffect(() => {
     if (patientUser) {
@@ -586,7 +599,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const mapAppointmentToRow = (apt: PatientAppointment) => ({
     id: apt.id,
-    clinic_id: 'apex-dental',
+    clinic_id: clinic.id,
     token_number: apt.tokenNumber,
     patient_name: apt.patientName,
     phone: apt.phone,
@@ -626,7 +639,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           }
         } else {
           // Seed Supabase with initial appointments so clinic has instant demo records
-          const rows = initialAppointments.map(mapAppointmentToRow)
+          const rows = buildInitialAppointments(clinic).map(mapAppointmentToRow)
           await supabase.from('appointments').upsert(rows)
         }
       } catch (err) {
@@ -680,7 +693,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const waitingCount = selectedDateAppointments.filter(a => a.status === 'waiting').length
   const completedCount = selectedDateAppointments.filter(a => a.status === 'completed').length
 
-  const chairs = ['Operatory 1', 'Operatory 2 (Aesthetic)', 'Operatory 3 (Surgical)']
+  const chairs = clinic.chairs
 
   const getActiveAppointmentForChair = (chair: string, date: string = selectedDate) => {
     return appointments.find(a => a.date === date && a.chair === chair && a.status === 'in_chair') || null
@@ -930,7 +943,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       phone: record.phone,
       concernId: 'historical',
       concernTitle: record.concernTitle,
-      chair: record.chair || 'Operatory 1',
+      chair: record.chair || clinic.chairs[0] || 'Room 1 (Consultation)',
       date: record.date,
       timeSlot: 'Historical Visit',
       status: 'completed',
@@ -944,7 +957,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         medicines: record.medicines,
         notes: record.notes,
         issuedAt: record.date,
-        doctorName: 'Dr. Alex Morgan',
+        doctorName: clinic.leadDoctor.name,
       } : undefined
     }
 
@@ -966,7 +979,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             medicines: prescriptionData.medicines,
             notes: prescriptionData.notes,
             issuedAt: new Date().toISOString().split('T')[0],
-            doctorName: 'Dr. Alex Morgan',
+            doctorName: clinic.leadDoctor.name,
           }
         }
       }
